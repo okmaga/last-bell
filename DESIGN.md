@@ -27,6 +27,10 @@ next level.
 
 - **Health**: 6 hearts, top-left (portrait + segmented bar). Onigiri drops
   heal 2. Brutes always drop one — risk/reward.
+- **SNACK POWER**: grab an onigiri at full health and instead of wasting it,
+  Hana gets 7 seconds of BIG BOLTS — double-size, double-damage shots, gold
+  sparkles, and a draining gold bar under the ult meter. Staying untouched
+  is rewarded with firepower.
 - **Blaster**: infinite pink bolts, hold to auto-fire at 5.5/s. Small
   knockback + stagger on normal zombies; brutes shrug it off.
 - **SKULL STORM (ult)**: charges 1 per kill (full at 10) plus a slow time
@@ -42,20 +46,24 @@ next level.
 
 | Type | HP | Speed | Damage | Behavior |
 |---|---|---|---|---|
-| Walker | 3 | slow | 1 | Shambles, aggros at ~170px |
-| Runner | 2 | fast | 1 | Lunges (1.7×) when close |
-| Brute | 12 | very slow | 2 | Tanky wall, no stagger, drops food |
-| Spitter | 3 | keeps distance | 1 | Kites away, telegraphed jaw-open windup, lobs goo arcs to dodge |
+| Walker | 4 | slow | 1 | Shambles, aggros at ~170px |
+| Runner | 3 | fast | 1 | Lunges (1.7×) when close |
+| Brute | 16 | very slow | 2 | Tanky wall, no stagger, drops food |
+| Spitter | 5 | keeps distance | 1 | Kites away, telegraphed jaw-open windup, lobs goo arcs to dodge |
+| Pouncer | 3 | stalks fast | 1 | Coiled on all fours; flickers white, then leaps in an arc — dodge it, then punish the landing recovery |
+| Hurler | 5 | barely moves | 1 | Sniper: from ~250px it raises a bone overhead (white flicker) and throws it flat at chest height — jump the bone |
 
+Ranged zombies (spitter/hurler) notice you from their full attack range, not
+the standard 170px, so goo and bones start flying before you're on top of them.
 Three palette variants per type so hordes don't look cloned. Ambush spawns
 crawl out of the ground — sometimes *behind* you.
 
 ### THE PRINCIPAL (level 5 boss)
 
-A brute in a blood-red suit, drawn at double size, 60 HP, gate sealed until
+A brute in a blood-red suit, drawn at double size, 80 HP, gate sealed until
 he falls. Rotates three telegraphed attacks: a **charge** you jump over
 (ends in a vulnerable stagger), a **4-glob goo barrage** aimed with spread,
-and a **roar** that summons walkers (capped). Ult skulls each bite him for 2.
+and a **roar** that summons a walker + pouncer (capped). Ult skulls each bite him for 2.
 His defeat chain-splats every remaining zombie, drops two onigiri, pays
 +2000, and opens the gate in slow motion.
 

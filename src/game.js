@@ -13,8 +13,8 @@ const G = CFG.GROUND_Y;
 const overlap = (ax, ay, aw, ah, bx, by, bw, bh) =>
   ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 
-const Z_STATS = { walker: CFG.WALKER, runner: CFG.RUNNER, brute: CFG.BRUTE, spitter: CFG.SPITTER };
-const Z_BOX = { walker: [16, 28], runner: [16, 26], brute: [24, 36], spitter: [15, 25] };
+const Z_STATS = { walker: CFG.WALKER, runner: CFG.RUNNER, brute: CFG.BRUTE, spitter: CFG.SPITTER, pouncer: CFG.POUNCER, hurler: CFG.HURLER };
+const Z_BOX = { walker: [16, 28], runner: [16, 26], brute: [24, 36], spitter: [15, 25], pouncer: [16, 24], hurler: [15, 30] };
 const P_BOX = [13, 32];
 const BOSS_BOX = [34, 48];
 
@@ -24,7 +24,7 @@ export function createGame(S, levelIndex, hooks) {
   const player = {
     x: 80, y: G, vx: 0, vy: 0, hp: CFG.PLAYER_HP, facing: 1,
     onGround: true, coyote: 0, jumpBuf: 0, fireCd: 0, iframes: 0,
-    animT: 0, fireFlash: 0, recoil: 0, dead: false, invuln: 0,
+    animT: 0, fireFlash: 0, recoil: 0, dead: false, invuln: 0, power: 0,
   };
 
   const zombies = lv.spawns.map((s, i) => makeZombie(s.type, s.x, i));
@@ -43,7 +43,7 @@ export function createGame(S, levelIndex, hooks) {
     cam: 0, shake: 0, time: 0, score: 0, kills: 0, streak: 0, streakT: 0,
     hitsTaken: 0, ult: 0, ultTrickle: 0, ulting: 0, dark: 0, hurtFlash: 0, whiteFlash: 0,
     state: 'play', intro: 1.8, paused: false, muted: isMuted(), slowmo: 0,
-    toast: null, toastT: 0, groanT: 3,
+    toast: null, toastT: 0, groanT: 3, powerToasted: false,
     ambushes: lv.ambushes.map(() => false),
     finaleWave: -1, finaleDone: !lv.finale, gateLocked: false, bossDone: false,
     deadT: 0, goalT: 0, ultReadyPing: false,
@@ -54,8 +54,16 @@ export function createGame(S, levelIndex, hooks) {
       type, x, y: G, vx: 0, hp: Z_STATS[type].hp, dir: -1,
       state: rising ? 'rising' : 'idle', riseT: 0, animT: Math.random() * 10,
       skin: seed % 3, flash: 0, stagger: 0, aggro: rising, finale: false, wander: x,
-      spitT: 0.8 + Math.random() * 1.2, windup: 0,
+      spitT: 0.5 + Math.random() * 0.7, windup: 0,
+      leapT: 0.9 + Math.random() * 0.8, leapVx: 0, vy: 0, airborne: false, recoverT: 0,
+      throwT: 1 + Math.random() * 0.9,
     };
+  }
+
+  function throwBone(z) {
+    globs.push({ x: z.x + z.dir * 10, y: z.y - 20, vx: z.dir * CFG.BONE_SPEED, vy: 0, bone: true, spin: Math.random() * 5 });
+    burst(z.x + z.dir * 10, z.y - 16, 3, CFG.BONE, 40, 200);
+    sfx.throwBone();
   }
 
   function spitGlob(x0, y0, tx, ty, flight = CFG.GLOB_FLIGHT) {
@@ -299,17 +307,26 @@ export function createGame(S, levelIndex, hooks) {
         p.fireCd = 1 / CFG.FIRE_RATE;
         p.fireFlash = 0.06;
         p.recoil = 0.05;
-        bullets.push({ x: p.x + p.facing * 18, y: p.y - 21, vx: p.facing * CFG.BULLET_SPEED });
+        const big = p.power > 0;
+        bullets.push({ x: p.x + p.facing * 18, y: p.y - 21, vx: p.facing * CFG.BULLET_SPEED, big });
         particles.push({
           x: p.x + p.facing * 10, y: p.y - 21, vx: -p.facing * (30 + Math.random() * 20),
           vy: -70 - Math.random() * 30, life: 0.6, maxLife: 0.6, color: PALY(), size: 1, grav: 420, bounce: true,
         });
-        sfx.shot();
+        if (big) sfx.shotBig(); else sfx.shot();
       }
       if (input.pressed.ult) fireUlt();
 
       p.iframes = Math.max(0, p.iframes - dt);
       p.invuln = Math.max(0, p.invuln - dt);
+      p.power = Math.max(0, p.power - dt);
+      if (p.power > 0 && Math.random() < dt * 24) { // golden sparkles while powered up
+        particles.push({
+          x: p.x + (Math.random() - 0.5) * 16, y: p.y - Math.random() * 30,
+          vx: (Math.random() - 0.5) * 24, vy: -28, life: 0.45, maxLife: 0.45,
+          color: PALY(), size: 1, grav: -50,
+        });
+      }
       p.animT += dt * (Math.abs(p.vx) > 10 ? 1 + Math.abs(p.vx) / CFG.PLAYER_SPEED : 1);
     }
 
@@ -413,7 +430,7 @@ export function createGame(S, levelIndex, hooks) {
           case 'roar':
             if (boss.t > 0.8) {
               if (zombies.filter((z) => z.hp > 0).length < 5) {
-                spawnRising([{ dx: -85, type: 'walker' }, { dx: 85, type: 'walker' }], p.x);
+                spawnRising([{ dx: -85, type: 'walker' }, { dx: 85, type: 'pouncer' }], p.x);
               }
               boss.state = 'walk'; boss.attackCd = 2 + Math.random();
             }
@@ -442,11 +459,23 @@ export function createGame(S, levelIndex, hooks) {
       }
       const distP = Math.abs(z.x - p.x);
       const onScreen = z.x - st.cam < view.w + 90;
-      if (!z.aggro && onScreen && distP < CFG.AGGRO_RANGE && !p.dead) {
+      // ranged zombies notice you from their attack range, not just up close
+      const notice = Z_STATS[z.type].range ? Z_STATS[z.type].range + 25 : CFG.AGGRO_RANGE;
+      if (!z.aggro && onScreen && distP < notice && !p.dead) {
         z.aggro = true;
         z.state = 'chase';
       }
-      if (z.state === 'idle') {
+      if (z.type === 'pouncer' && z.airborne) {
+        // mid-leap: ballistic, even if Hana is down
+        z.vy += CFG.GRAVITY * dt;
+        z.x += z.leapVx * dt;
+        z.y += z.vy * dt;
+        if (z.y >= G) {
+          z.y = G; z.vy = 0; z.airborne = false; z.recoverT = 0.45;
+          burst(z.x, G, 5, '#6b5a45', 50, 300);
+          sfx.land();
+        }
+      } else if (z.state === 'idle') {
         z.x += Math.sin(z.animT * 0.6 + z.wander) * 3 * dt;
       } else if (z.state === 'chase' && !p.dead) {
         const stats = Z_STATS[z.type];
@@ -465,6 +494,43 @@ export function createGame(S, levelIndex, hooks) {
           if (z.windup > 0) {
             z.windup -= dt;
             if (z.windup <= 0) spitGlob(z.x + z.dir * 8, z.y - 22, p.x, p.y - 14);
+          }
+        } else if (z.type === 'hurler') {
+          z.dir = p.x > z.x ? 1 : -1;
+          if (z.stagger <= 0 && z.windup <= 0) {
+            if (distP < 100) z.x -= z.dir * stats.speed * 0.8 * dt; // shuffle back
+            else if (distP > stats.range) z.x += z.dir * stats.speed * dt;
+            z.throwT -= dt;
+            if (z.throwT <= 0 && distP < stats.range + 30 && onScreen) {
+              z.throwT = stats.cooldown + Math.random() * 0.7;
+              z.windup = 0.55;
+              sfx.gurgle();
+            }
+          }
+          if (z.windup > 0) {
+            z.windup -= dt;
+            if (z.windup <= 0) throwBone(z);
+          }
+        } else if (z.type === 'pouncer') {
+          z.dir = p.x > z.x ? 1 : -1;
+          if (z.windup > 0) {
+            z.windup -= dt;
+            if (z.windup <= 0) { // launch at where she is right now
+              z.airborne = true;
+              z.leapVx = Math.max(-260, Math.min(260, (p.x - z.x) / 0.48));
+              z.vy = -240;
+              sfx.pounce();
+            }
+          } else if (z.recoverT > 0) {
+            z.recoverT -= dt;
+          } else if (z.stagger <= 0) {
+            z.x += z.dir * stats.speed * dt;
+            z.leapT -= dt;
+            if (z.leapT <= 0 && distP < stats.leapRange && distP > 34 && onScreen) {
+              z.leapT = stats.leapCd + Math.random() * 0.8;
+              z.windup = 0.35;
+              sfx.gurgle();
+            }
           }
         } else if (z.stagger <= 0) {
           let sp = stats.speed;
@@ -486,27 +552,29 @@ export function createGame(S, levelIndex, hooks) {
     for (const b of bullets) {
       b.x += b.vx * dt;
       if (b.x < st.cam - 60 || b.x > st.cam + view.w + 60) { b.dead = true; continue; }
+      const pad = b.big ? 3 : 0;
+      const dmg = b.big ? CFG.POWER_DMG : CFG.BULLET_DMG;
       for (const z of zombies) {
         if (z.hp <= 0 || (z.state === 'rising' && z.riseT < 0.2)) continue;
         const [zw, zh] = Z_BOX[z.type];
-        if (b.x > z.x - zw / 2 && b.x < z.x + zw / 2 && b.y > z.y - zh && b.y < z.y) {
+        if (b.x > z.x - zw / 2 - pad && b.x < z.x + zw / 2 + pad && b.y > z.y - zh - pad && b.y < z.y + pad) {
           b.dead = true;
-          z.hp -= CFG.BULLET_DMG;
+          z.hp -= dmg;
           z.flash = 0.07;
           z.aggro = true; z.state = z.state === 'rising' ? 'rising' : 'chase';
-          if (z.type !== 'brute') { z.stagger = 0.12; z.x += Math.sign(b.vx) * 1.5; }
-          burst(b.x, z.y - zh * 0.5 + 10, 3, CFG.ACCENT, 50, 200);
+          if (z.type !== 'brute') { z.stagger = 0.12; z.x += Math.sign(b.vx) * (b.big ? 2.5 : 1.5); }
+          burst(b.x, z.y - zh * 0.5 + 10, b.big ? 5 : 3, CFG.ACCENT, 50, 200);
           if (z.type === 'brute') sfx.brutehit(); else sfx.hit();
           if (z.hp <= 0) killZombie(z);
           break;
         }
       }
       if (!b.dead && boss && boss.hp > 0 &&
-          b.x > boss.x - BOSS_BOX[0] / 2 && b.x < boss.x + BOSS_BOX[0] / 2 && b.y > boss.y - BOSS_BOX[1]) {
+          b.x > boss.x - BOSS_BOX[0] / 2 - pad && b.x < boss.x + BOSS_BOX[0] / 2 + pad && b.y > boss.y - BOSS_BOX[1] - pad) {
         b.dead = true;
-        burst(b.x, b.y, 3, CFG.ACCENT, 50, 200);
+        burst(b.x, b.y, b.big ? 5 : 3, CFG.ACCENT, 50, 200);
         sfx.brutehit();
-        hurtBoss(CFG.BULLET_DMG);
+        hurtBoss(dmg);
       }
     }
 
@@ -531,9 +599,10 @@ export function createGame(S, levelIndex, hooks) {
       if (sk.x < st.cam - 80 || sk.x > st.cam + view.w + 80) sk.dead = true;
     }
 
-    // ---- goo globs (dodge these) ----
+    // ---- goo globs & thrown bones (dodge these) ----
     for (const gl of globs) {
-      gl.vy += CFG.GLOB_GRAVITY * dt;
+      if (gl.bone) gl.spin += dt; // bones fly flat and spin
+      else gl.vy += CFG.GLOB_GRAVITY * dt;
       gl.x += gl.vx * dt;
       gl.y += gl.vy * dt;
       if (!p.dead && st.state === 'play' &&
@@ -541,10 +610,10 @@ export function createGame(S, levelIndex, hooks) {
           gl.y > p.y - P_BOX[1] - 3 && gl.y < p.y + 3) {
         gl.dead = true;
         hurtPlayer(1, gl.x - Math.sign(gl.vx) * 8);
-        burst(gl.x, gl.y + 6, 6, CFG.GOO, 70, 260);
+        burst(gl.x, gl.y + 6, 6, gl.bone ? CFG.BONE : CFG.GOO, 70, 260);
         continue;
       }
-      if (gl.y >= G + 1) {
+      if (!gl.bone && gl.y >= G + 1) {
         gl.dead = true;
         burst(gl.x, G, 5, CFG.GOO, 60, 240);
         sfx.gloop();
@@ -559,9 +628,18 @@ export function createGame(S, levelIndex, hooks) {
       if (pk.ttl !== undefined) { pk.ttl -= dt; if (pk.ttl <= 0) { pk.taken = true; continue; } }
       if (!p.dead && Math.abs(pk.x - p.x) < 16 && Math.abs(pk.y - p.y) < 26) {
         pk.taken = true;
-        player.hp = Math.min(CFG.PLAYER_HP, player.hp + CFG.HEAL_AMOUNT);
-        popups.push({ x: p.x, y: p.y - 34, text: `+${CFG.HEAL_AMOUNT} HP`, color: '#8dff70', t: 0.8 });
-        sfx.pickup();
+        if (player.hp >= CFG.PLAYER_HP) {
+          // full health? the snack becomes fuel: big bolts for a while
+          player.power = CFG.POWER_TIME;
+          popups.push({ x: p.x, y: p.y - 34, text: 'POWER UP!', color: '#ffd75e', t: 0.9 });
+          burst(p.x, p.y, 10, '#ffd75e', 80, 120);
+          if (!st.powerToasted) { toast('SNACK POWER! BIG BOLTS!', 1.8); st.powerToasted = true; }
+          sfx.power();
+        } else {
+          player.hp = Math.min(CFG.PLAYER_HP, player.hp + CFG.HEAL_AMOUNT);
+          popups.push({ x: p.x, y: p.y - 34, text: `+${CFG.HEAL_AMOUNT} HP`, color: '#8dff70', t: 0.8 });
+          sfx.pickup();
+        }
       }
     }
 
@@ -653,10 +731,14 @@ export function createGame(S, levelIndex, hooks) {
       const zx = z.x - st.cam;
       if (zx < -40 || zx > view.w + 40) continue;
       const frames = S.zombies[z.type][z.skin];
-      const spr = z.type === 'spitter'
+      const spr = (z.type === 'spitter' || z.type === 'hurler')
         ? frames[z.windup > 0 ? 1 : 0]
-        : frames[Math.floor(z.animT * 4) % 2];
+        : z.type === 'pouncer'
+          ? frames[z.airborne ? 1 : 0]
+          : frames[Math.floor(z.animT * 4) % 2];
       const flip = z.state === 'chase' ? z.dir < 0 : (z.x > p.x);
+      // pouncers/hurlers flicker white while winding up — get ready to dodge
+      const telegraph = (z.type === 'pouncer' || z.type === 'hurler') && z.windup > 0 && Math.floor(z.animT * 12) % 2 === 0;
       if (z.state === 'rising') {
         const rise = Math.min(1, z.riseT / 0.7);
         ctx.save();
@@ -666,7 +748,7 @@ export function createGame(S, levelIndex, hooks) {
         drawAnchored(ctx, spr, zx, G + spr.h * (1 - rise), { flip });
         ctx.restore();
       } else {
-        drawAnchored(ctx, spr, zx, z.y, { flip, white: z.flash > 0 });
+        drawAnchored(ctx, spr, zx, z.y, { flip, white: z.flash > 0 || telegraph });
       }
     }
 
@@ -715,19 +797,34 @@ export function createGame(S, levelIndex, hooks) {
       ctx.fillRect(Math.round(sk.x - st.cam - Math.sign(sk.vx) * 8), Math.round(y - 5), 5, 2);
     }
 
-    // bullets
-    ctx.fillStyle = CFG.ACCENT;
+    // bullets (powered-up bolts are twice the size with a white core)
     for (const b of bullets) {
-      const bx = Math.round(b.x - st.cam);
-      ctx.fillRect(bx - 2, Math.round(b.y), 4, 2);
-      ctx.fillStyle = 'rgba(255,79,154,0.4)';
-      ctx.fillRect(bx - Math.sign(b.vx) * 7, Math.round(b.y), 5, 1);
-      ctx.fillStyle = CFG.ACCENT;
+      const bx = Math.round(b.x - st.cam), by = Math.round(b.y);
+      if (b.big) {
+        ctx.fillStyle = 'rgba(255,79,154,0.4)';
+        ctx.fillRect(bx - Math.sign(b.vx) * 11, by - 1, 8, 2);
+        ctx.fillStyle = CFG.ACCENT;
+        ctx.fillRect(bx - 4, by - 2, 8, 4);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(bx - 2, by - 1, 4, 2);
+      } else {
+        ctx.fillStyle = CFG.ACCENT;
+        ctx.fillRect(bx - 2, by, 4, 2);
+        ctx.fillStyle = 'rgba(255,79,154,0.4)';
+        ctx.fillRect(bx - Math.sign(b.vx) * 7, by, 5, 1);
+      }
     }
 
-    // goo globs
+    // goo globs & spinning bones
     for (const gl of globs) {
       const gx = gl.x - st.cam;
+      if (gl.bone) {
+        const bspr = S.bone[Math.floor(gl.spin * 10) % 2];
+        ctx.fillStyle = 'rgba(239,231,215,0.3)';
+        ctx.fillRect(Math.round(gx - Math.sign(gl.vx) * 10), Math.round(gl.y), 6, 1);
+        blit(ctx, bspr, gx - bspr.w / 2, gl.y - bspr.h / 2);
+        continue;
+      }
       ctx.fillStyle = 'rgba(141,255,112,0.35)';
       ctx.beginPath(); ctx.arc(gx - gl.vx * 0.03, gl.y - gl.vy * 0.03, 1.9, 0, 6.29); ctx.fill();
       ctx.fillStyle = CFG.GOO;
@@ -774,6 +871,7 @@ export function createGame(S, levelIndex, hooks) {
     UI.drawHUD(ctx, view, S, {
       hp: Math.max(0, player.hp), maxHp: CFG.PLAYER_HP,
       ult: st.ult, ultMax: CFG.ULT_KILLS,
+      power: player.power, powerMax: CFG.POWER_TIME,
       score: st.score, streak: st.streak, streakT: st.streakT, time: st.time,
       boss: boss && boss.state !== 'dying' && boss.state !== 'entrance' ? { hp: boss.hp, maxHp: boss.maxHp } : null,
     }, t);
@@ -809,6 +907,6 @@ export function createGame(S, levelIndex, hooks) {
   return {
     update, draw,
     forcePause() { if (st.state === 'play' && !st.paused) { st.paused = true; stopMusic(); } },
-    get debug() { return { player, zombies, st, get boss() { return boss; }, cheat: { ult: () => { st.ult = CFG.ULT_KILLS; }, finish, hurt: () => hurtPlayer(1, player.x + 10), die: () => { player.hp = 1; hurtPlayer(1, player.x + 10); }, warp: (x) => { player.x = x; } } }; },
+    get debug() { return { player, zombies, bullets, globs, st, get boss() { return boss; }, cheat: { ult: () => { st.ult = CFG.ULT_KILLS; }, finish, hurt: () => hurtPlayer(1, player.x + 10), die: () => { player.hp = 1; hurtPlayer(1, player.x + 10); }, warp: (x) => { player.x = x; } } }; },
   };
 }

@@ -34,6 +34,10 @@ export const CFG = {
   BULLET_SPEED: 380,
   BULLET_DMG: 1,
 
+  // --- Power-up (grab a snack at full health) ---
+  POWER_TIME: 7,             // seconds of big bolts
+  POWER_DMG: 2,              // damage per big bolt
+
   // --- Ult: SKULL STORM ---
   ULT_KILLS: 10,             // kills to fully charge
   ULT_TRICKLE: 7,            // ...plus 1 free charge tick every N seconds
@@ -41,18 +45,21 @@ export const CFG = {
   ULT_DURATION: 1.1,
 
   // --- Zombies: [hp, speed, touch damage, score] ---
-  WALKER:  { hp: 3,  speed: 24,  dmg: 1, score: 100 },
-  RUNNER:  { hp: 2,  speed: 66,  dmg: 1, score: 150 },
-  BRUTE:   { hp: 12, speed: 14,  dmg: 2, score: 400 },
-  SPITTER: { hp: 3,  speed: 15,  dmg: 1, score: 250, range: 185, cooldown: 2.3 },
-  AGGRO_RANGE: 170,          // how close before a zombie notices you
-  DROP_RATE: 0.10,           // chance a zombie drops a snack
+  WALKER:  { hp: 4,  speed: 24,  dmg: 1, score: 100 },
+  RUNNER:  { hp: 3,  speed: 66,  dmg: 1, score: 150 },
+  BRUTE:   { hp: 16, speed: 14,  dmg: 2, score: 400 },
+  SPITTER: { hp: 5,  speed: 15,  dmg: 1, score: 250, range: 185, cooldown: 2.0 },
+  POUNCER: { hp: 3,  speed: 40,  dmg: 1, score: 200, leapRange: 130, leapCd: 2.4 },
+  HURLER:  { hp: 5,  speed: 13,  dmg: 1, score: 300, range: 250, cooldown: 2.8 },
+  AGGRO_RANGE: 170,          // how close before a zombie notices you (ranged types use their range instead)
+  DROP_RATE: 0.12,           // chance a zombie drops a snack
   HEAL_AMOUNT: 2,
   GLOB_GRAVITY: 430,         // arc of spat goo
   GLOB_FLIGHT: 0.85,         // seconds a spit takes to land (lower = flatter, faster)
+  BONE_SPEED: 175,           // hurler bones fly flat at chest height — jump them
 
   // --- THE PRINCIPAL (level 5 boss) ---
-  BOSS: { hp: 60, speed: 17, chargeSpeed: 255, dmg: 2, score: 2000 },
+  BOSS: { hp: 80, speed: 17, chargeSpeed: 255, dmg: 2, score: 2000 },
 
   // --- Feel ---
   STREAK_WINDOW: 2.5,        // seconds between kills to keep a combo alive

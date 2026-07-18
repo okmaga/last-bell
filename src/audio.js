@@ -71,6 +71,10 @@ function noise({ dur = 0.15, vol = 0.2, f = 1200, f1 = null, q = 1, delay = 0, t
 
 export const sfx = {
   shot()      { tone({ type: 'square', f0: 950, f1: 240, dur: 0.07, vol: 0.16 }); noise({ dur: 0.05, vol: 0.1, f: 3200, type: 'highpass' }); },
+  shotBig()   { tone({ type: 'square', f0: 620, f1: 150, dur: 0.1, vol: 0.2 }); noise({ dur: 0.08, vol: 0.14, f: 2400, type: 'highpass' }); },
+  power()     { [523, 784, 1046, 1568].forEach((f, i) => tone({ type: 'square', f0: f, dur: 0.1, vol: 0.13, delay: i * 0.05 })); },
+  pounce()    { tone({ type: 'sawtooth', f0: 180, f1: 430, dur: 0.16, vol: 0.16 }); noise({ dur: 0.12, vol: 0.1, f: 900, f1: 2200, q: 2, type: 'bandpass' }); },
+  throwBone() { noise({ dur: 0.16, vol: 0.18, f: 600, f1: 2600, q: 3, type: 'bandpass' }); tone({ type: 'triangle', f0: 300, f1: 170, dur: 0.12, vol: 0.1 }); },
   hit()       { noise({ dur: 0.08, vol: 0.22, f: 900, f1: 300 }); tone({ type: 'triangle', f0: 160, f1: 90, dur: 0.08, vol: 0.15 }); },
   splat()     { noise({ dur: 0.22, vol: 0.3, f: 700, f1: 120 }); tone({ type: 'sawtooth', f0: 110, f1: 38, dur: 0.25, vol: 0.2 }); },
   brutehit()  { tone({ type: 'sawtooth', f0: 80, f1: 45, dur: 0.15, vol: 0.25 }); },

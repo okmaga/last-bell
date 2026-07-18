@@ -370,6 +370,78 @@ const SLEGS = [
   '...ff........ff...',
 ];
 
+const PNC_A = [ // pouncer: coiled sprinter's crouch, claws down (18 wide)
+  '..........zzzzzz..',
+  '.........zzzzzzzz.',
+  '.........zZzqzzzz.',
+  '.........zzzzqzz..',
+  '....tt....zwwzz...',
+  '...tttt..zzzzz....',
+  '..tttttttttzz.....',
+  '..ttTtttttt.zz....',
+  '..ttttttttt..zz...',
+  '..zz..ttt....zz...',
+  '.zz....zz....zz...',
+  '.zz....zz...zz....',
+  '.ff....ff...ff....',
+];
+const PNC_B = [ // mid-leap: stretched flat, claws out, legs trailing
+  '...........zzzzzz.',
+  '..........zzzzzzzz',
+  '..........zZzqzzzz',
+  '....tt....zzzzqzz.',
+  '..tttttttttzwwzz..',
+  '.ttttTttttttzzz...',
+  '.zz..tttt...zz.zz.',
+  'zz....zz.....zz...',
+];
+
+const HBODY_A = [ // hurler: tall and thin, bone held at its side (18 wide)
+  '.....zzzzzz.......',
+  '....zzzzzzzz......',
+  '....zZzqzzzz......',
+  '....zzzzqzzz......',
+  '.....zzzzzz.......',
+  '......zZZz........',
+  '....tttttt.zz.....',
+  '...ttttttt..zz....',
+  '...ttTtttt...zz...',
+  '...ttttttt...zzbb.',
+  '...tTttttt....bb..',
+  '...ttttttt....bb..',
+  '....tttttt........',
+  '....tttttt........',
+  '....tttttt........',
+  '.....tttt.........',
+  '.....tttt.........',
+];
+const HBODY_B = [ // windup: bone raised overhead — incoming!
+  '.........bb..bb...',
+  '.........bbbbbb...',
+  '.........bb..bb...',
+  '...........zz.....',
+  '.....zzzzzzzz.....',
+  '....zzzzzzzzz.....',
+  '....zZzqzzzzz.....',
+  '....zzwwzzzz......',
+  '.....zzzzzz.......',
+  '....tttttt........',
+  '...tttttttt.......',
+  '...ttTttttt.......',
+  '...tttttttt.......',
+  '...tTtttttt.......',
+  '....tttttt........',
+  '....tttttt........',
+  '.....tttt.........',
+];
+const HLEGS = [
+  '.....TT...TT......',
+  '.....zz...zz......',
+  '....zz.....zz.....',
+  '....zz.....zz.....',
+  '....ff.....ff.....',
+];
+
 const BBODY = [ // brute: a wall of zombie (26 wide)
   '.........zzzzzzz..........',
   '........zzzzzzzzz.........',
@@ -439,6 +511,20 @@ const SKULL_B = [
   'bbbbpbbbb',
   'b.b.b.b.b',
   '.bbbbbbb.',
+];
+const BONE_A = [ // hurler projectile — spins as it flies
+  'bb...bb',
+  '.bbbbb.',
+  'bb...bb',
+];
+const BONE_B = [
+  'b.b',
+  'bbb',
+  '.b.',
+  '.b.',
+  '.b.',
+  'bbb',
+  'b.b',
 ];
 const ONIGIRI = [
   '...WW...',
@@ -584,9 +670,12 @@ export function bakeAll() {
     runner:  ZOMBIE_SKINS.map((remap) => [zFrame(RBODY, RLEGS_A, 18, 17, 12, remap), zFrame(RBODY, RLEGS_B, 18, 17, 12, remap)]),
     brute:   ZOMBIE_SKINS.map((remap) => [zFrame(BBODY, BLEGS_A, 26, 23, 15, remap), zFrame(BBODY, BLEGS_B, 26, 23, 15, remap)]),
     spitter: ZOMBIE_SKINS.map((remap) => [zFrame(SBODY_A, SLEGS, 18, 17, 12, remap), zFrame(SBODY_B, SLEGS, 18, 17, 12, remap)]),
+    pouncer: ZOMBIE_SKINS.map((remap) => [bake(PNC_A, { remap }), bake(PNC_B, { remap })]),
+    hurler:  ZOMBIE_SKINS.map((remap) => [zFrame(HBODY_A, HLEGS, 18, 22, 17, remap), zFrame(HBODY_B, HLEGS, 18, 22, 17, remap)]),
   };
   S.boss = [zFrame(BBODY, BLEGS_A, 26, 23, 15, BOSS_SKIN), zFrame(BBODY, BLEGS_B, 26, 23, 15, BOSS_SKIN)];
   S.skull = [bake(SKULL_A), bake(SKULL_B)];
+  S.bone = [bake(BONE_A), bake(BONE_B)];
   S.onigiri = bake(ONIGIRI);
   S.crate = bake(CRATE);
   S.grave = bake(GRAVE);
@@ -611,7 +700,8 @@ export function drawSheet(ctx, S, w, h) {
   row(S.hero.run, 6, 1.5);
   row(S.hero.idle.concat(S.hero.jump), 66, 1.5);
   row(S.zombies.walker.map((v) => v[0]).concat(S.zombies.runner.map((v) => v[0])), 126);
-  row(S.zombies.spitter.map((v) => v[0]).concat([S.zombies.spitter[0][1]], S.boss), 168);
-  row(S.zombies.brute[0].concat([S.zombies.brute[1][0], S.skull[0], S.skull[1], S.onigiri, S.crate, S.grave, S.flash[0], S.portrait, S.heart]), 210);
+  row(S.zombies.spitter.map((v) => v[0]).concat([S.zombies.spitter[0][1]], S.zombies.pouncer.map((v) => v[0]), [S.zombies.pouncer[0][1]]), 168);
+  row(S.zombies.hurler.map((v) => v[0]).concat([S.zombies.hurler[0][1]], S.boss, S.bone), 210);
+  row(S.zombies.brute[0].concat([S.zombies.brute[1][0], S.skull[0], S.skull[1], S.onigiri, S.crate, S.grave, S.flash[0], S.portrait, S.heart]), 246);
   drawText(ctx, 'SPRITE SHEET', 6, 256, { scale: 1 });
 }

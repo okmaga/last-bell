@@ -6,8 +6,10 @@ Built as a dad-and-daughter project: a 2D side-scrolling action runner for iPad
 (and any browser), with zero dependencies — no engine, no build step, no npm.
 Every sprite, sound, and level lives in plain readable JavaScript.
 
-Five levels, three zombie breeds plus goo-spitting Spitters, a chargeable
-SKULL STORM ult, and a boss fight against THE PRINCIPAL at the school gate.
+Five levels, six zombie breeds — including leaping Pouncers, goo-spitting
+Spitters, and bone-throwing Hurlers — a full-health SNACK POWER buff that
+doubles your bolts, a chargeable SKULL STORM ult, and a boss fight against
+THE PRINCIPAL at the school gate.
 
 | | |
 |---|---|

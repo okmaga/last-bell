@@ -48,6 +48,18 @@ export function drawHUD(ctx, view, S, hud, t) {
   drawAnchored(ctx, S.skull[0], 42, 28);
   if (ready) drawText(ctx, 'SKULL STORM!', 48 + uw + 6, 17, { scale: 1, color: '#b98cff' });
 
+  // power-up bar (big bolts) — drains while active, blinks near the end
+  if (hud.power > 0) {
+    const blinkPow = hud.power < 1.5 && Math.floor(t * 6) % 2 === 0;
+    ctx.fillStyle = 'rgba(18,11,28,0.7)';
+    ctx.fillRect(48, 25, uw, 5);
+    ctx.fillStyle = blinkPow ? '#fff3c0' : '#ffd75e';
+    ctx.fillRect(49, 26, Math.round((uw - 2) * hud.power / hud.powerMax), 3);
+    ctx.strokeStyle = 'rgba(255,215,94,0.6)';
+    ctx.strokeRect(48.5, 25.5, uw - 1, 4);
+    drawText(ctx, 'POWER', 48 + uw + 6, 25, { scale: 1, color: '#ffd75e' });
+  }
+
   // score + streak, top-right (clear of the pause dot)
   drawText(ctx, String(hud.score).padStart(6, '0'), view.w - 24, 7, { scale: 2, color: '#efe7d7', align: 'right' });
   if (hud.streak > 1 && hud.streakT > 0) {

@@ -159,9 +159,10 @@ window.LB = {
   state() {
     const d = scene.debug;
     return d
-      ? { scene: 'game', x: Math.round(d.player.x), hp: d.player.hp, zombies: d.zombies.length, ult: d.st.ult, score: d.st.score, state: d.st.state, kills: d.st.kills, paused: d.st.paused, gateLocked: d.st.gateLocked, boss: d.boss ? { hp: d.boss.hp, state: d.boss.state, x: Math.round(d.boss.x) } : null }
+      ? { scene: 'game', x: Math.round(d.player.x), hp: d.player.hp, power: Math.round(d.player.power * 10) / 10, zombies: d.zombies.length, bullets: d.bullets.length, globs: d.globs.length, ult: d.st.ult, score: d.st.score, state: d.st.state, kills: d.st.kills, paused: d.st.paused, gateLocked: d.st.gateLocked, boss: d.boss ? { hp: d.boss.hp, state: d.boss.state, x: Math.round(d.boss.x) } : null }
       : { scene: 'menu' };
   },
+  debug: () => scene.debug,
   cheat: {
     ult() { scene.debug?.cheat.ult(); },
     finish() { scene.debug?.cheat.finish(); },
