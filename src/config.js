@@ -8,7 +8,7 @@ export const CFG = {
   TITLE: 'LAST BELL',
   TAGLINE: 'AFTER-SCHOOL ZOMBIE RUN',
   HERO_NAME: 'HANA',
-  DEDICATION: '',            // e.g. 'FOR MAYA' — shows on the title screen
+  DEDICATION: 'FOR LIA',     // shows on the title screen under the tagline
 
   // --- Screen ---
   VIEW_H: 270,               // internal pixel-art resolution height
