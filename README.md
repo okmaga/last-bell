@@ -6,10 +6,12 @@ Built as a dad-and-daughter project: a 2D side-scrolling action runner for iPad
 (and any browser), with zero dependencies — no engine, no build step, no npm.
 Every sprite, sound, and level lives in plain readable JavaScript.
 
-Five levels, six zombie breeds — including leaping Pouncers, goo-spitting
-Spitters, and bone-throwing Hurlers — a full-health SNACK POWER buff that
-doubles your bolts, a chargeable SKULL STORM ult, and a boss fight against
-THE PRINCIPAL at the school gate.
+Five levels with their own synthesized soundtracks, six zombie breeds —
+including leaping Pouncers, goo-spitting Spitters, and bone-throwing
+Hurlers — a full-health SNACK POWER buff that doubles your bolts, a
+chargeable SKULL STORM ult, a boss fight against THE PRINCIPAL at the
+school gate, and a victory butt-shake for the decoy dummy waiting at
+every finish line.
 
 | | |
 |---|---|
@@ -65,8 +67,8 @@ LB.sheet()            // view the whole sprite sheet
 ```
 
 `?auto=game` (and `title`, `ult`, `dead`, `results`, `sheet`, `fight`,
-`levels`, `spit`, `boss`) in the URL runs scripted demo scenarios — used
-for automated screenshots.
+`levels`, `spit`, `boss`, `dance`) in the URL runs scripted demo scenarios —
+used for automated screenshots.
 
 ## Deploy (GitHub Pages)
 

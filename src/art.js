@@ -266,6 +266,55 @@ const LEGS_JUMP = [ // knees tucked mid-air
 const heroFrame = (head, headDy, legs, torsoDy = 11, legsDy = 21) =>
   bake(compose(22, 28, [[head, 0, headDy], [TORSO, 0, torsoDy], [legs, 0, legsDy]]));
 
+// The victory taunt: bent forward, head low on the left, skirt shaking
+// high on the right, twin-tails dangling. Two frames = the wiggle.
+const DANCE_A = [ // butt up
+  '......................',
+  '.............rrrrr....',
+  '............rrrrrrr...',
+  '...........rRrrRrrr...',
+  '..........kkrrrrrr....',
+  '.........kkkkrrrr.....',
+  '....hhh.kkkkkk..WW....',
+  '...hhhhhkkbbkk..WW....',
+  '..hhHHhhkkbbkk..WW....',
+  '..hhhhhhhkkkk...WW....',
+  '..hsewsshkkkk...WW....',
+  '..hssssshkkk....WW....',
+  '..hhssss.ss.....WW....',
+  '..hpp....ss.....VW....',
+  '..hpp....ss.....WW....',
+  '...pp....sss....WW....',
+  '................WW....',
+  '...............WW.....',
+  '...............WW.....',
+  '..............WW......',
+  '.............fff......',
+];
+const DANCE_B = [ // butt down-left, tails swung — shake it
+  '......................',
+  '......................',
+  '............rrrrr.....',
+  '...........rrrrrrr....',
+  '..........rRrrRrrr....',
+  '.........kkrrrrrr.....',
+  '........kkkkrrrr......',
+  '....hhh.kkkkkk.WW.....',
+  '...hhhhhkkbbkk.WW.....',
+  '..hhHHhhkkbbkk.WW.....',
+  '..hhhhhhhkkkk..WW.....',
+  '..hsewsshkkkk..WW.....',
+  '..hssssshkkk...WW.....',
+  '..hhssss.ss....WW.....',
+  '...hpp...ss....VW.....',
+  '...hpp...ss....WW.....',
+  '....pp...sss..WW......',
+  '..............WW......',
+  '..............WW......',
+  '.............WW.......',
+  '............fff.......',
+];
+
 // ============================================================
 // ZOMBIES — hunched, glowing eyes, arms out front. Facing right.
 // ============================================================
@@ -512,6 +561,22 @@ const SKULL_B = [
   'b.b.b.b.b',
   '.bbbbbbb.',
 ];
+const DECOY = [ // training-dummy zombie: painted face on a wooden post
+  '....zzzzzzz.....',
+  '...zzzzzzzzz....',
+  '...zezzzzzez....',
+  '...zzezzzezz....',
+  '...zzzwwwwzz....',
+  '....zzzzzzz.....',
+  '.ddDDddddDDdd...',
+  '......DDd.......',
+  '......DDd.......',
+  '....ddDDddd.....',
+  '......DDd.......',
+  '......DDd.......',
+  '......DDd.......',
+  '.....dDDdd......',
+];
 const BONE_A = [ // hurler projectile — spins as it flies
   'bb...bb',
   '.bbbbb.',
@@ -664,6 +729,7 @@ export function bakeAll() {
           heroFrame(HEAD_B, 1, LEGS_RUN_C, 12, 21), heroFrame(HEAD_A, 0, LEGS_RUN_D, 11, 20)],
     idle: [heroFrame(HEAD_A, 0, LEGS_IDLE), heroFrame(HEAD_B, 1, LEGS_IDLE)],
     jump: [heroFrame(HEAD_A, 0, LEGS_JUMP)],
+    dance: [bake(DANCE_A), bake(DANCE_B)],
   };
   S.zombies = {
     walker:  ZOMBIE_SKINS.map((remap) => [zFrame(ZBODY, ZLEGS_A, 18, 21, 14, remap), zFrame(ZBODY, ZLEGS_B, 18, 21, 14, remap)]),
@@ -676,6 +742,7 @@ export function bakeAll() {
   S.boss = [zFrame(BBODY, BLEGS_A, 26, 23, 15, BOSS_SKIN), zFrame(BBODY, BLEGS_B, 26, 23, 15, BOSS_SKIN)];
   S.skull = [bake(SKULL_A), bake(SKULL_B)];
   S.bone = [bake(BONE_A), bake(BONE_B)];
+  S.decoy = bake(DECOY);
   S.onigiri = bake(ONIGIRI);
   S.crate = bake(CRATE);
   S.grave = bake(GRAVE);
@@ -698,7 +765,7 @@ export function drawSheet(ctx, S, w, h) {
     }
   };
   row(S.hero.run, 6, 1.5);
-  row(S.hero.idle.concat(S.hero.jump), 66, 1.5);
+  row(S.hero.idle.concat(S.hero.jump, S.hero.dance, [S.decoy]), 66, 1.5);
   row(S.zombies.walker.map((v) => v[0]).concat(S.zombies.runner.map((v) => v[0])), 126);
   row(S.zombies.spitter.map((v) => v[0]).concat([S.zombies.spitter[0][1]], S.zombies.pouncer.map((v) => v[0]), [S.zombies.pouncer[0][1]]), 168);
   row(S.zombies.hurler.map((v) => v[0]).concat([S.zombies.hurler[0][1]], S.boss, S.bone), 210);

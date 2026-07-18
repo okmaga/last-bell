@@ -189,6 +189,7 @@ if (auto) {
     fight: [[100, () => startLevel(0)], [400, () => P('right', true)], [3600, () => P('right', false)], [3650, () => P('fire', true)]],
     ult: [[100, () => startLevel(0)], [400, () => P('right', true)], [3600, () => { P('right', false); scene.debug?.cheat.ult(); }], [3900, () => P('ult', true)]],
     results: [[100, () => startLevel(0)], [800, () => scene.debug?.cheat.finish()]],
+    dance: [[100, () => startLevel(0)], [300, () => scene.debug?.cheat.warp(5020)], [500, () => P('right', true)], [1600, () => P('right', false)]],
     dead: [[100, () => startLevel(0)], [600, () => scene.debug?.cheat.die()]],
     spit: [[100, () => startLevel(3)], [300, () => scene.debug?.cheat.warp(700)], [500, () => P('right', true)], [1300, () => P('right', false)]],
     boss: [[100, () => startLevel(4)], [300, () => scene.debug?.cheat.warp(4380)], [500, () => P('right', true)], [1600, () => { P('right', false); P('fire', true); }]],

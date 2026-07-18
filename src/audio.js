@@ -94,6 +94,8 @@ export const sfx = {
   charge()    { noise({ dur: 0.5, vol: 0.25, f: 400, f1: 1600, q: 2, type: 'bandpass' }); tone({ type: 'sawtooth', f0: 50, f1: 90, dur: 0.5, vol: 0.2 }); },
   bossDie()   { [220, 165, 110, 55].forEach((f, i) => tone({ type: 'sawtooth', f0: f, f1: f * 0.7, dur: 0.4, vol: 0.22, delay: i * 0.18 })); noise({ dur: 1.2, vol: 0.3, f: 2000, f1: 60 }); tone({ type: 'sine', f0: 55, f1: 30, dur: 1.0, vol: 0.4, delay: 0.1 }); },
   rise()      { noise({ dur: 0.4, vol: 0.18, f: 400, f1: 90 }); tone({ type: 'sawtooth', f0: 90, f1: 50, dur: 0.4, vol: 0.1 }); },
+  taunt()     { [784, 659, 784, 659, 880, 784].forEach((f, i) => tone({ type: 'triangle', f0: f, dur: 0.11, vol: 0.16, delay: i * 0.12 })); },
+  boing()     { tone({ type: 'sine', f0: 300, f1: 90, dur: 0.18, vol: 0.18 }); tone({ type: 'sine', f0: 90, f1: 260, dur: 0.16, vol: 0.14, delay: 0.14 }); },
   uiTap()     { tone({ type: 'triangle', f0: 700, f1: 900, dur: 0.05, vol: 0.12 }); },
   star()      { tone({ type: 'triangle', f0: 880, f1: 1320, dur: 0.16, vol: 0.2 }); },
   dead()      { [392, 311, 262, 196].forEach((f, i) => tone({ type: 'triangle', f0: f, dur: 0.28, vol: 0.18, delay: i * 0.16 })); },
@@ -101,45 +103,93 @@ export const sfx = {
 };
 
 // ------------------------------------------------------------
-// MUSIC — a dark little synthwave loop, composed on the fly.
+// MUSIC — five little loops, one mood per level, composed on
+// the fly. Each style picks its own tempo, key, groove and lead.
 // ------------------------------------------------------------
 
-let musicTimer = null, nextNoteTime = 0, step = 0, intensity = 1;
+let musicTimer = null, nextNoteTime = 0, step = 0, style = null;
 
-const BASS = [57, 57, 60, 57, 55, 55, 53, 55]; // A A C A G G F G (midi)
-const LEAD_SCALE = [69, 72, 74, 76, 79, 81];   // A minor pentatonic-ish
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
+// bass arrays are midi roots, 4 notes per bar over a 2-bar loop.
+// kick/snare are 16th-step numbers. lead fires on its steps with prob.
+const STYLES = [
+  { // 1 DUSK STREET — warm, easy stroll home
+    bpm: 102, bassWave: 'triangle', bassVol: 0.2, bassLen: 1.6,
+    bass: [57, 57, 62, 62, 54, 54, 50, 52],
+    kick: [0, 4, 8, 12], kickVol: 0.34,
+    hatEvery: 2, hatVol: 0.04, hatAccent: 0.07,
+    lead: { steps: [3, 10], prob: 0.45, wave: 'triangle', scale: [69, 71, 74, 76, 78, 81], len: 3 },
+  },
+  { // 2 GRAVEYARD SHIFT — slow, hollow, a cold wind between graves
+    bpm: 88, bassWave: 'sine', bassVol: 0.26, bassLen: 3.4,
+    bass: [50, 50, 46, 46, 48, 48, 45, 45],
+    kick: [0, 7, 8], kickVol: 0.3,
+    hatEvery: 4, hatVol: 0.03, hatAccent: 0.05,
+    lead: { steps: [2, 11], prob: 0.3, wave: 'sine', scale: [62, 65, 67, 70, 74], len: 5, slide: true },
+    wind: true,
+  },
+  { // 3 THE SCHOOL GATE — the original driving A-minor synthwave
+    bpm: 112, bassWave: 'sawtooth', bassVol: 0.16, bassLen: 1.8,
+    bass: [57, 57, 60, 57, 55, 55, 53, 55],
+    kick: [0, 4, 8, 12], kickVol: 0.4,
+    hatEvery: 2, hatVol: 0.05, hatAccent: 0.09,
+    lead: { steps: [3, 10], prob: 0.5, wave: 'triangle', scale: [69, 72, 74, 76, 79, 81], len: 3 },
+  },
+  { // 4 ROOFTOP RUN — quick and airy, arpeggios up in the wind
+    bpm: 124, bassWave: 'square', bassVol: 0.12, bassLen: 1.2,
+    bass: [52, 52, 55, 55, 50, 50, 48, 48],
+    kick: [0, 4, 8, 12], kickVol: 0.34,
+    hatEvery: 1, hatVol: 0.035, hatAccent: 0.07,
+    lead: { steps: [3, 10], prob: 0.4, wave: 'triangle', scale: [76, 79, 81, 83, 86], len: 2 },
+    arp: { notes: [64, 67, 71, 74], vol: 0.07 },
+  },
+  { // 5 THE PRINCIPAL — detention drums, a low growl with a snare
+    bpm: 132, bassWave: 'sawtooth', bassVol: 0.2, bassLen: 1.4,
+    bass: [45, 45, 46, 45, 45, 48, 46, 45],
+    kick: [0, 3, 8, 11], kickVol: 0.42,
+    snare: [4, 12],
+    hatEvery: 2, hatVol: 0.05, hatAccent: 0.1,
+    lead: { steps: [3, 7, 10], prob: 0.5, wave: 'square', scale: [69, 72, 75, 78], len: 2 },
+  },
+];
+
 function scheduleBar(t, bar) {
-  const spb = 60 / 112; // 112 BPM
+  const s = style;
+  const spb = 60 / s.bpm;
   const s16 = spb / 4;
   for (let i = 0; i < 16; i++) {
-    const t0 = t + i * s16;
-    // kick on the quarters, hats on the 8ths
-    if (i % 4 === 0) { tone({ type: 'sine', f0: 120, f1: 40, dur: 0.12, vol: 0.4, delay: t0 - ctx.currentTime, bus: musicBus }); }
-    if (i % 2 === 0) { noise({ dur: 0.03, vol: i % 4 === 2 ? 0.09 : 0.05, f: 6000, type: 'highpass', delay: t0 - ctx.currentTime }); }
-    // bass 8ths
+    const d = t + i * s16 - ctx.currentTime;
+    if (s.kick.includes(i)) tone({ type: 'sine', f0: 120, f1: 40, dur: 0.12, vol: s.kickVol, delay: d, bus: musicBus });
+    if (s.snare && s.snare.includes(i)) noise({ dur: 0.1, vol: 0.11, f: 1700, f1: 900, delay: d });
+    if (i % s.hatEvery === 0) noise({ dur: 0.03, vol: i % 4 === 2 ? s.hatAccent : s.hatVol, f: 6000, type: 'highpass', delay: d });
     if (i % 2 === 0) {
-      const note = BASS[(bar * 2 + Math.floor(i / 8)) % BASS.length];
-      tone({ type: 'sawtooth', f0: midi(note - 12), dur: s16 * 1.8, vol: 0.16, delay: t0 - ctx.currentTime, bus: musicBus });
+      const note = s.bass[(bar * 4 + Math.floor(i / 4)) % s.bass.length];
+      tone({ type: s.bassWave, f0: midi(note - 12), dur: s16 * s.bassLen, vol: s.bassVol, delay: d, bus: musicBus });
     }
-    // sparse lead, more talkative at higher intensity
-    if (intensity > 0.5 && (i === 3 || i === 10) && Math.random() < 0.5 * intensity) {
-      const n = LEAD_SCALE[Math.floor(Math.random() * LEAD_SCALE.length)];
-      tone({ type: 'triangle', f0: midi(n), f1: midi(n) * 0.995, dur: s16 * 3, vol: 0.09, delay: t0 - ctx.currentTime, bus: musicBus });
+    const L = s.lead;
+    if (L && L.steps.includes(i) && Math.random() < L.prob) {
+      const n = L.scale[Math.floor(Math.random() * L.scale.length)];
+      tone({ type: L.wave, f0: midi(n), f1: midi(n) * (L.slide ? 0.94 : 0.995), dur: s16 * L.len, vol: 0.09, delay: d, bus: musicBus });
     }
+    if (s.arp && i === 0 && bar % 2 === 0) {
+      s.arp.notes.forEach((n, k) => tone({ type: 'triangle', f0: midi(n), dur: s16 * 0.9, vol: s.arp.vol, delay: d + k * s16 * 0.5, bus: musicBus }));
+    }
+  }
+  if (s.wind && Math.random() < 0.4) {
+    noise({ dur: spb * 2.5, vol: 0.035, f: 300, f1: 1100, q: 2, type: 'bandpass', delay: t - ctx.currentTime });
   }
 }
 
 export function startMusic(level = 1) {
   const c = ac(); if (!c) return;
   stopMusic();
-  intensity = 0.4 + level * 0.3;
+  style = STYLES[Math.max(0, Math.min(STYLES.length - 1, level - 1))];
   nextNoteTime = c.currentTime + 0.1;
   step = 0;
   musicTimer = setInterval(() => {
     if (muted) return;
-    const spb = 60 / 112;
+    const spb = 60 / style.bpm;
     while (nextNoteTime < c.currentTime + 0.3) {
       scheduleBar(nextNoteTime, step);
       nextNoteTime += spb * 4;

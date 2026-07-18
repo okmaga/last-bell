@@ -22,8 +22,9 @@ to fight. Fun, dynamic, a little dark — never gory.
 ## Core loop
 
 Run right → meet a cluster of zombies → blast or jump past them → ambushes
-rise from the dirt behind you → reach the glowing school gate → stars, score,
-next level.
+rise from the dirt behind you → reach the glowing school gate → shake your
+butt at the decoy dummy waiting past it (hearts, "NYAH NYAH!", it wobbles
+on its post) → stars, score, next level.
 
 - **Health**: 6 hearts, top-left (portrait + segmented bar). Onigiri drops
   heal 2. Brutes always drop one — risk/reward.
@@ -113,9 +114,12 @@ crates, pickups, par time. Making a new one is copy-paste-edit.
 
 ## Audio
 
-Everything is synthesized in WebAudio (`src/audio.js`) — no files. Dark
-synthwave-ish loop (112 BPM, A-minor bassline, noise hats) with intensity per
-level; shots, splats, groans, chimes all parameterized. Mute persists.
+Everything is synthesized in WebAudio (`src/audio.js`) — no files. Each level
+has its own loop (`STYLES`): a warm 102 BPM stroll for Dusk Street, a hollow
+88 BPM dirge with graveyard wind, the driving 112 BPM A-minor synthwave at
+the School Gate, quick 124 BPM arpeggios on the rooftop, and 132 BPM
+detention drums for the boss. Shots, splats, groans, chimes all
+parameterized. Mute persists.
 
 ## Roadmap ideas
 

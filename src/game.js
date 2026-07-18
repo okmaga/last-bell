@@ -28,7 +28,8 @@ export function createGame(S, levelIndex, hooks) {
   };
 
   const zombies = lv.spawns.map((s, i) => makeZombie(s.type, s.x, i));
-  const bullets = [], skulls = [], globs = [], particles = [], popups = [];
+  const bullets = [], skulls = [], globs = [], particles = [], popups = [], hearts = [];
+  const decoyX = lv.exitX + 62; // the training dummy Hana taunts, just past the gate posts
   let boss = null;
   const arenaLeft = lv.boss ? lv.boss.x - 40 : 0;
   const pickups = lv.pickups.map((p) => ({ x: p.x, y: p.y, bob: Math.random() * 6, taken: false }));
@@ -47,6 +48,7 @@ export function createGame(S, levelIndex, hooks) {
     ambushes: lv.ambushes.map(() => false),
     finaleWave: -1, finaleDone: !lv.finale, gateLocked: false, bossDone: false,
     deadT: 0, goalT: 0, ultReadyPing: false,
+    danceT: 0, danced: false, exitT: 0,
   };
 
   function makeZombie(type, x, seed, rising = false) {
@@ -655,8 +657,9 @@ export function createGame(S, levelIndex, hooks) {
       }
     }
     for (const pop of popups) { pop.t -= dt; pop.y -= 16 * dt; }
+    for (const h of hearts) { h.t += dt; h.y -= 18 * dt; h.x += Math.sin(h.t * 7) * 8 * dt; }
 
-    cull(bullets); cull(skulls); cull(globs); cull(particles, (x) => x.life <= 0); cull(popups, (x) => x.t <= 0);
+    cull(bullets); cull(skulls); cull(globs); cull(particles, (x) => x.life <= 0); cull(popups, (x) => x.t <= 0); cull(hearts, (x) => x.t > 0.9);
     for (let i = zombies.length - 1; i >= 0; i--) if (zombies[i].hp <= 0) zombies.splice(i, 1);
 
     // ---- groans ----
@@ -666,7 +669,7 @@ export function createGame(S, levelIndex, hooks) {
       if (zombies.some((z) => Math.abs(z.x - p.x) < view.w)) sfx.groan();
     }
 
-    // ---- goal ----
+    // ---- goal: run to the dummy, shake that skirt, then leave ----
     if (st.state === 'play' && !st.gateLocked && p.x >= lv.exitX - 6) {
       st.state = 'goal';
       st.goalT = 0;
@@ -674,9 +677,26 @@ export function createGame(S, levelIndex, hooks) {
     }
     if (st.state === 'goal') {
       st.goalT += dt;
-      p.x += 60 * dt;
-      p.animT += dt * 2;
-      if (st.goalT > 0.9) finish();
+      if (!st.danced && p.x >= decoyX - 24) {
+        if (st.danceT === 0) {
+          popups.push({ x: p.x, y: p.y - 42, text: 'NYAH NYAH!', color: CFG.ACCENT, t: 1.1 });
+          sfx.taunt();
+          sfx.boing();
+        }
+        st.danceT += dt;
+        if (Math.random() < dt * 7) {
+          hearts.push({ x: p.x + 4 + (Math.random() - 0.5) * 12, y: p.y - 26 - Math.random() * 8, t: 0 });
+        }
+        if (st.danceT > 2.1) { st.danced = true; sfx.boing(); }
+      } else {
+        p.x += (st.danced ? 85 : 60) * dt;
+        p.animT += dt * 2;
+        p.facing = 1;
+        if (st.danced) {
+          st.exitT += dt;
+          if (st.exitT > 0.7) finish();
+        }
+      }
     }
 
     // ---- camera ----
@@ -703,6 +723,18 @@ export function createGame(S, levelIndex, hooks) {
 
     drawScenery(ctx, view, lv, st.cam, t, S);
     drawGate(ctx, lv.exitX - st.cam, t, st.gateLocked);
+
+    // the decoy dummy past the gate — sways gently, wobbles hard when taunted
+    const dancing = st.state === 'goal' && st.danceT > 0 && !st.danced;
+    const dcx = decoyX - st.cam;
+    if (dcx > -40 && dcx < view.w + 40) {
+      const wob = dancing ? Math.sin(t * 11) * 0.14 : Math.sin(t * 1.4 + 1) * 0.04;
+      ctx.save();
+      ctx.translate(Math.round(dcx), G + 2);
+      ctx.rotate(wob);
+      drawAnchored(ctx, S.decoy, 0, 0, { flip: true });
+      ctx.restore();
+    }
 
     for (const pl of platforms) {
       const x = pl.x - st.cam;
@@ -768,10 +800,13 @@ export function createGame(S, levelIndex, hooks) {
     const blinking = p.iframes > 0 && Math.floor(p.iframes * 12) % 2 === 0;
     if (!blinking || p.dead) {
       let spr;
-      if (!p.onGround) spr = S.hero.jump[0];
+      if (dancing) spr = S.hero.dance[Math.floor(st.danceT * 7) % 2];
+      else if (!p.onGround) spr = S.hero.jump[0];
       else if (Math.abs(p.vx) > 10 || st.state === 'goal') spr = S.hero.run[Math.floor(p.animT * 9) % 4];
       else spr = S.hero.idle[Math.floor(p.animT * 2) % 2];
-      const px = p.x - st.cam - p.recoil * 20 * p.facing;
+      const px = dancing
+        ? p.x - st.cam + Math.sin(st.danceT * 14) * 1.3
+        : p.x - st.cam - p.recoil * 20 * p.facing;
       if (p.dead) {
         ctx.save();
         ctx.translate(Math.round(px), Math.round(p.y));
@@ -779,7 +814,7 @@ export function createGame(S, levelIndex, hooks) {
         drawAnchored(ctx, spr, 0, 0, { flip: p.facing < 0, alpha: 0.9 });
         ctx.restore();
       } else {
-        drawAnchored(ctx, spr, px, p.y, { flip: p.facing < 0, white: p.invuln > 0.9 });
+        drawAnchored(ctx, spr, px, p.y, { flip: dancing ? false : p.facing < 0, white: p.invuln > 0.9 });
       }
       if (p.fireFlash > 0 && !p.dead) {
         const fspr = S.flash[Math.floor(p.fireFlash * 40) % 2];
@@ -848,6 +883,11 @@ export function createGame(S, levelIndex, hooks) {
       });
     }
 
+    // little hearts from the victory dance
+    for (const h of hearts) {
+      drawAnchored(ctx, S.heart, h.x - st.cam, h.y, { scale: 0.7, alpha: Math.max(0, 1 - h.t / 0.9) });
+    }
+
     drawFog(ctx, view, lv, st.cam, t);
     ctx.restore(); // end shake
 
@@ -882,7 +922,14 @@ export function createGame(S, levelIndex, hooks) {
       });
     }
 
-    UI.drawControls(ctx, view, S, { ult: st.ult, ultMax: CFG.ULT_KILLS }, t);
+    // controls fade out during the goal celebration so the dance stays visible
+    const ctrlAlpha = st.state === 'goal' ? Math.max(0, 1 - st.goalT * 2.5) : 1;
+    if (ctrlAlpha > 0) {
+      ctx.save();
+      ctx.globalAlpha = ctrlAlpha;
+      UI.drawControls(ctx, view, S, { ult: st.ult, ultMax: CFG.ULT_KILLS }, t);
+      ctx.restore();
+    }
 
     // intro card
     if (st.intro > 0) {
