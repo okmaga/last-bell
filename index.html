@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Bell — after-school zombie run</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="Last Bell: an after-school zombie run. A schoolgirl, a blaster, and one very bad walk home.">
+<meta name="theme-color" content="#141021">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Last Bell">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #141021; overflow: hidden; overscroll-behavior: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; image-rendering: pixelated; }
+  #rotate {
+    position: fixed; inset: 0; z-index: 10; display: none;
+    align-items: center; justify-content: center; text-align: center;
+    background: #141021; color: #efe7d7;
+    font: 700 20px ui-monospace, Menlo, monospace; letter-spacing: 2px;
+  }
+  #rotate .inner span { display: block; font-size: 44px; margin-bottom: 16px; }
+  body.portrait #rotate { display: flex; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="rotate"><div class="inner"><span>&#8635;</span>ROTATE YOUR iPAD<br><small style="opacity:.6">this story is widescreen</small></div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
