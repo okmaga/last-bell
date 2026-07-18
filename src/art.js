@@ -202,41 +202,44 @@ const TORSO = [
   '...rrRrrRrrRrrRr......',
 ];
 
-// Leg poses (white knee socks + loafers).
-const LEGS_RUN_A = [ // stride: front leg reaching, back leg pushing
-  '.....WW....WWW........',
-  '....WW......WW........',
-  '....WW......WWW.......',
-  '...VW........VW.......',
-  '...WW........WWW......',
-  '..fff.........fff.....',
-  '..................    ',
+// Leg poses (white knee socks + loafers). A real 4-frame sprint:
+// contact (front foot planted, back leg folded up behind) -> flight
+// (knee driving forward, both feet off the ground) -> contact with the
+// other leg -> flight. Near leg is W, far leg is shaded V.
+const LEGS_RUN_A = [ // contact: near leg planted ahead, far leg folded behind
+  '........VV.WW.........',
+  '....ffVVVV.WW.........',
+  '.......VV...WW........',
+  '.............WW.......',
+  '.............WW.......',
+  '.............WW.......',
+  '............fff.......',
 ];
-const LEGS_RUN_B = [ // legs passing under the body
-  '.......WWWWW..........',
-  '.......WW.WW..........',
-  '......VW..WW..........',
-  '......WW..VW..........',
-  '......WW...WW.........',
-  '.....fff...fff........',
+const LEGS_RUN_B = [ // flight: far knee drives forward, near leg trails
+  '.......WW..VV.........',
+  '......WW...VVV........',
+  '.....WW.....VV........',
+  '.....WW.....ff........',
+  '....WW................',
+  '....ff................',
   '                      ',
 ];
-const LEGS_RUN_C = [ // stride mirrored
-  '.....WWW....WW........',
-  '......WW....WW........',
-  '.....WWW....WW........',
-  '.....WV......VW.......',
-  '....WWW......WW.......',
-  '....fff......fff......',
-  '                      ',
+const LEGS_RUN_C = [ // contact: far leg planted ahead, near leg folded behind
+  '........WW.VV.........',
+  '....ffWWWW.VV.........',
+  '.......WW...VV........',
+  '.............VV.......',
+  '.............VV.......',
+  '.............VV.......',
+  '............fff.......',
 ];
-const LEGS_RUN_D = [ // passing, other knee up
-  '.......WWWWW..........',
-  '.......WW.WW..........',
-  '.......WW.VW..........',
-  '......VW..WW..........',
-  '.....WW....WW.........',
-  '....fff....fff........',
+const LEGS_RUN_D = [ // flight: near knee drives forward, far leg trails
+  '.......VV..WW.........',
+  '......VV...WWW........',
+  '.....VV.....WW........',
+  '.....VV.....ff........',
+  '....VV................',
+  '....ff................',
   '                      ',
 ];
 const LEGS_IDLE = [
@@ -258,8 +261,10 @@ const LEGS_JUMP = [ // knees tucked mid-air
   '                      ',
 ];
 
-const heroFrame = (head, headDy, legs) =>
-  bake(compose(22, 28, [[head, 0, headDy], [TORSO, 0, 11], [legs, 0, 21]]));
+// torsoDy/legsDy give the run its bounce: body sits low on contact
+// frames, lifts (with feet off the ground) on flight frames.
+const heroFrame = (head, headDy, legs, torsoDy = 11, legsDy = 21) =>
+  bake(compose(22, 28, [[head, 0, headDy], [TORSO, 0, torsoDy], [legs, 0, legsDy]]));
 
 // ============================================================
 // ZOMBIES — hunched, glowing eyes, arms out front. Facing right.
@@ -569,8 +574,8 @@ export const textWidth = (text, scale = 1) => String(text).length * 4 * scale - 
 export function bakeAll() {
   const S = {};
   S.hero = {
-    run: [heroFrame(HEAD_A, 0, LEGS_RUN_A), heroFrame(HEAD_B, 1, LEGS_RUN_B),
-          heroFrame(HEAD_A, 0, LEGS_RUN_C), heroFrame(HEAD_B, 1, LEGS_RUN_D)],
+    run: [heroFrame(HEAD_B, 1, LEGS_RUN_A, 12, 21), heroFrame(HEAD_A, 0, LEGS_RUN_B, 11, 20),
+          heroFrame(HEAD_B, 1, LEGS_RUN_C, 12, 21), heroFrame(HEAD_A, 0, LEGS_RUN_D, 11, 20)],
     idle: [heroFrame(HEAD_A, 0, LEGS_IDLE), heroFrame(HEAD_B, 1, LEGS_IDLE)],
     jump: [heroFrame(HEAD_A, 0, LEGS_JUMP)],
   };
