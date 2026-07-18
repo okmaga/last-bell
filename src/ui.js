@@ -268,7 +268,7 @@ export function createTitle(S, hooks) {
       const mx = 18, my = view.h - 16;
       circle(ctx, mx, my, 10, 'rgba(18,11,28,0.5)', 'rgba(239,231,215,0.4)');
       drawText(ctx, isMuted() ? 'x' : '#', mx - 1, my - 2, { scale: 1, color: '#efe7d7', align: 'center' });
-      drawText(ctx, 'V2', view.w - 12, view.h - 12, { scale: 1, color: 'rgba(239,231,215,0.4)', align: 'right', outline: false });
+      drawText(ctx, 'V3', view.w - 12, view.h - 12, { scale: 1, color: 'rgba(239,231,215,0.4)', align: 'right', outline: false });
     },
   };
 }
