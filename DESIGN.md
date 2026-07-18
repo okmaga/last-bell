@@ -42,12 +42,22 @@ next level.
 
 | Type | HP | Speed | Damage | Behavior |
 |---|---|---|---|---|
-| Walker | 3 | slow | 1 | Shambles, aggros at ~135px |
+| Walker | 3 | slow | 1 | Shambles, aggros at ~170px |
 | Runner | 2 | fast | 1 | Lunges (1.7×) when close |
 | Brute | 12 | very slow | 2 | Tanky wall, no stagger, drops food |
+| Spitter | 3 | keeps distance | 1 | Kites away, telegraphed jaw-open windup, lobs goo arcs to dodge |
 
 Three palette variants per type so hordes don't look cloned. Ambush spawns
 crawl out of the ground — sometimes *behind* you.
+
+### THE PRINCIPAL (level 5 boss)
+
+A brute in a blood-red suit, drawn at double size, 60 HP, gate sealed until
+he falls. Rotates three telegraphed attacks: a **charge** you jump over
+(ends in a vulnerable stagger), a **4-glob goo barrage** aimed with spread,
+and a **roar** that summons walkers (capped). Ult skulls each bite him for 2.
+His defeat chain-splats every remaining zombie, drops two onigiri, pays
++2000, and opens the gate in slow motion.
 
 ## Levels
 
@@ -58,14 +68,19 @@ crawl out of the ground — sometimes *behind* you.
 3. **THE SCHOOL GATE** — ring the last bell. Red emergency light. Mixed
    pressure, then the gate SEALS and two waves of horde must be cleared
    before it opens. ~3 min.
+4. **ROOFTOP RUN** — dodge the goo. Blue night, railing, platform chains.
+   Spitter-heavy: arcs rain in while runners flush you off ledges. ~3 min.
+5. **THE PRINCIPAL** — detention's over. Crimson schoolyard gauntlet, then
+   the boss arena at the gate. ~3–4 min.
 
 Levels are data (`src/levels.js`): spawn list, ambush triggers, platforms,
 crates, pickups, par time. Making a new one is copy-paste-edit.
 
 ## Art direction
 
-- Internal resolution 270 px tall, pixel art at 1:1, integer-ish upscale,
-  `image-rendering: pixelated`.
+- Logical world 270 px tall, rendered at 3× supersampling; sprites are
+  authored as small grids, auto-outlined, then upscaled 4× with Scale2x
+  (smooths staircase diagonals without blur) and drawn 1.33× large.
 - Palette: deep indigo `#141021`, ink `#120b1c`, bone `#efe7d7`, accent pink
   `#ff4f9a`, ult violet `#b98cff`, zombie green `#93b06b`, goo `#8dff70`.
 - Hana: 22×28 px — bob with pink-tipped twin-tails, big single side-view eye,
@@ -94,10 +109,8 @@ Everything is synthesized in WebAudio (`src/audio.js`) — no files. Dark
 synthwave-ish loop (112 BPM, A-minor bassline, noise hats) with intensity per
 level; shots, splats, groans, chimes all parameterized. Mute persists.
 
-## Roadmap ideas (v1.1+)
+## Roadmap ideas
 
-- **Spitter zombie** that lobs arcs — punishes camping on platforms.
-- Boss at the school gate (Principal Brute with a charge attack).
 - Hoodie colors / skins unlocked by stars; second ult type (bat swarm).
 - Endless mode with rising intensity + local leaderboard.
 - Gamepad support (trivial: map to the same input flags).

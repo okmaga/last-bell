@@ -11,7 +11,9 @@ export const CFG = {
   DEDICATION: 'FOR LIA',     // shows on the title screen under the tagline
 
   // --- Screen ---
-  VIEW_H: 270,               // internal pixel-art resolution height
+  VIEW_H: 270,               // logical world height (gameplay units)
+  RES: 3,                    // render supersampling: buffer = logical x RES (crisper)
+  CHAR_SCALE: 4 / 3,         // characters/props drawn this much larger than their grids
   GROUND_Y: 232,
 
   // --- Player ---
@@ -39,12 +41,18 @@ export const CFG = {
   ULT_DURATION: 1.1,
 
   // --- Zombies: [hp, speed, touch damage, score] ---
-  WALKER: { hp: 3,  speed: 20,  dmg: 1, score: 100 },
-  RUNNER: { hp: 2,  speed: 60,  dmg: 1, score: 150 },
-  BRUTE:  { hp: 12, speed: 13,  dmg: 2, score: 400 },
-  AGGRO_RANGE: 135,          // how close before a zombie notices you
+  WALKER:  { hp: 3,  speed: 24,  dmg: 1, score: 100 },
+  RUNNER:  { hp: 2,  speed: 66,  dmg: 1, score: 150 },
+  BRUTE:   { hp: 12, speed: 14,  dmg: 2, score: 400 },
+  SPITTER: { hp: 3,  speed: 15,  dmg: 1, score: 250, range: 185, cooldown: 2.3 },
+  AGGRO_RANGE: 170,          // how close before a zombie notices you
   DROP_RATE: 0.10,           // chance a zombie drops a snack
   HEAL_AMOUNT: 2,
+  GLOB_GRAVITY: 430,         // arc of spat goo
+  GLOB_FLIGHT: 0.85,         // seconds a spit takes to land (lower = flatter, faster)
+
+  // --- THE PRINCIPAL (level 5 boss) ---
+  BOSS: { hp: 60, speed: 17, chargeSpeed: 255, dmg: 2, score: 2000 },
 
   // --- Feel ---
   STREAK_WINDOW: 2.5,        // seconds between kills to keep a combo alive

@@ -6,10 +6,13 @@ Built as a dad-and-daughter project: a 2D side-scrolling action runner for iPad
 (and any browser), with zero dependencies — no engine, no build step, no npm.
 Every sprite, sound, and level lives in plain readable JavaScript.
 
+Five levels, three zombie breeds plus goo-spitting Spitters, a chargeable
+SKULL STORM ult, and a boss fight against THE PRINCIPAL at the school gate.
+
 | | |
 |---|---|
 | ![title](shots/title.png) | ![fight](shots/fight.png) |
-| ![skull storm](shots/ult.png) | ![results](shots/results.png) |
+| ![boss](shots/boss.png) | ![skull storm](shots/ult.png) |
 
 ## Play it
 
@@ -54,13 +57,14 @@ Open the browser console and try:
 ```js
 LB.cheat.ult()        // fill the ult meter
 LB.cheat.unlockAll()  // unlock every level
+LB.cheat.warp(3000)   // teleport along the level
 LB.state()            // see what the game is thinking
 LB.sheet()            // view the whole sprite sheet
 ```
 
 `?auto=game` (and `title`, `ult`, `dead`, `results`, `sheet`, `fight`,
-`levels`) in the URL runs scripted demo scenarios — used for automated
-screenshots.
+`levels`, `spit`, `boss`) in the URL runs scripted demo scenarios — used
+for automated screenshots.
 
 ## Deploy (GitHub Pages)
 

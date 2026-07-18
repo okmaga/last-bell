@@ -17,11 +17,7 @@ export function drawHUD(ctx, view, S, hud, t) {
   ctx.strokeStyle = CFG.ACCENT;
   ctx.lineWidth = 1;
   ctx.strokeRect(4.5, 4.5, 29, 29);
-  ctx.save();
-  ctx.translate(6, 6);
-  ctx.scale(2, 2);
-  ctx.drawImage(S.portrait.img, 0, 0);
-  ctx.restore();
+  ctx.drawImage(S.portrait.img, 6, 6, 26, 26);
 
   // health segments
   const lowHp = hud.hp <= 2;
@@ -56,6 +52,19 @@ export function drawHUD(ctx, view, S, hud, t) {
   drawText(ctx, String(hud.score).padStart(6, '0'), view.w - 24, 7, { scale: 2, color: '#efe7d7', align: 'right' });
   if (hud.streak > 1 && hud.streakT > 0) {
     drawText(ctx, `x${hud.streak}`, view.w - 24, 24, { scale: 1, color: CFG.ACCENT, align: 'right' });
+  }
+
+  // boss bar, top-center
+  if (hud.boss) {
+    const bw = Math.min(140, view.w * 0.42);
+    const bx = view.w / 2 - bw / 2;
+    drawText(ctx, 'THE PRINCIPAL', view.w / 2, 5, { scale: 1, color: '#ff5050', align: 'center' });
+    ctx.fillStyle = 'rgba(18,11,28,0.75)';
+    ctx.fillRect(bx, 13, bw, 7);
+    ctx.fillStyle = Math.floor(t * 8) % 2 === 0 && hud.boss.hp <= hud.boss.maxHp * 0.25 ? '#ff9090' : '#ff5050';
+    ctx.fillRect(bx + 1, 14, Math.max(0, Math.round((bw - 2) * hud.boss.hp / hud.boss.maxHp)), 5);
+    ctx.strokeStyle = 'rgba(255,80,80,0.7)';
+    ctx.strokeRect(bx + 0.5, 13.5, bw - 1, 6);
   }
 }
 
@@ -232,12 +241,8 @@ export function createTitle(S, hooks) {
       }
 
       // Hana, big, idling
-      ctx.save();
-      ctx.translate(Math.round(view.w / 2 - 90), CFG.GROUND_Y);
-      ctx.scale(3, 3);
       const idle = S.hero.idle[Math.floor(t * 2) % 2];
-      ctx.drawImage(idle.img, -Math.floor(idle.w / 2), -idle.h);
-      ctx.restore();
+      drawAnchored(ctx, idle, view.w / 2 - 90, CFG.GROUND_Y, { scale: 2.5 });
 
       const cx = view.w / 2 + 30;
       drawText(ctx, CFG.TITLE, cx, 56, { scale: 5, color: CFG.ACCENT, align: 'center' });
@@ -251,7 +256,7 @@ export function createTitle(S, hooks) {
       const mx = 18, my = view.h - 16;
       circle(ctx, mx, my, 10, 'rgba(18,11,28,0.5)', 'rgba(239,231,215,0.4)');
       drawText(ctx, isMuted() ? 'x' : '#', mx - 1, my - 2, { scale: 1, color: '#efe7d7', align: 'center' });
-      drawText(ctx, 'V1', view.w - 12, view.h - 12, { scale: 1, color: 'rgba(239,231,215,0.4)', align: 'right', outline: false });
+      drawText(ctx, 'V2', view.w - 12, view.h - 12, { scale: 1, color: 'rgba(239,231,215,0.4)', align: 'right', outline: false });
     },
   };
 }
@@ -260,11 +265,21 @@ export function createTitle(S, hooks) {
 
 export function createLevelSelect(S, progress, hooks) {
   let t = 0;
-  const cards = (view) => LEVELS.map((lv, i) => {
-    const w = 92, gap = 14;
-    const total = LEVELS.length * (w + gap) - gap;
-    return { x: view.w / 2 - total / 2 + i * (w + gap), y: 74, w, h: 116, i };
-  });
+  const cards = (view) => {
+    const w = 88, h = 62, gx = 10, gy = 12, perRow = 3;
+    return LEVELS.map((lv, i) => {
+      const row = Math.floor(i / perRow), col = i % perRow;
+      const inRow = Math.min(perRow, LEVELS.length - row * perRow);
+      const rowW = inRow * w + (inRow - 1) * gx;
+      return { x: view.w / 2 - rowW / 2 + col * (w + gx), y: 58 + row * (h + gy), w, h, i };
+    });
+  };
+  const nameLines = (name) => {
+    const words = name.split(' ');
+    if (words.length <= 1) return [name];
+    if (words.length === 2) return words;
+    return [words.slice(0, 2).join(' '), words.slice(2).join(' ')];
+  };
   return {
     update(dt, view) {
       t += dt;
@@ -285,41 +300,40 @@ export function createLevelSelect(S, progress, hooks) {
       for (let i = 0; i < 8; i++) ctx.fillRect(0, i * 38 + ((t * 6) % 38), view.w, 1);
 
       drawText(ctx, 'BACK', 14, 14, { scale: 1, color: 'rgba(239,231,215,0.6)' });
-      drawText(ctx, 'CHOOSE YOUR RUN', view.w / 2, 34, { scale: 2, color: '#efe7d7', align: 'center' });
+      drawText(ctx, 'CHOOSE YOUR RUN', view.w / 2, 30, { scale: 2, color: '#efe7d7', align: 'center' });
 
       for (const c of cards(view)) {
         const locked = c.i >= progress.unlocked;
         const rec = progress.levels[c.i];
+        const isBoss = c.i === LEVELS.length - 1;
         ctx.fillStyle = locked ? 'rgba(28,20,40,0.9)' : 'rgba(42,30,63,0.95)';
         ctx.fillRect(c.x, c.y, c.w, c.h);
-        ctx.strokeStyle = locked ? 'rgba(239,231,215,0.15)' : CFG.ACCENT;
+        ctx.strokeStyle = locked ? 'rgba(239,231,215,0.15)' : (isBoss ? '#ff5050' : CFG.ACCENT);
         ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
 
-        drawText(ctx, `LEVEL ${c.i + 1}`, c.x + c.w / 2, c.y + 8, { scale: 1, color: locked ? 'rgba(239,231,215,0.4)' : '#b98cff', align: 'center' });
-        const words = LEVELS[c.i].name.split(' ');
-        words.forEach((wd, wi) => {
-          drawText(ctx, wd, c.x + c.w / 2, c.y + 22 + wi * 10, { scale: 1, color: locked ? 'rgba(239,231,215,0.4)' : '#efe7d7', align: 'center' });
+        drawText(ctx, `LEVEL ${c.i + 1}`, c.x + c.w / 2, c.y + 5, { scale: 1, color: locked ? 'rgba(239,231,215,0.4)' : (isBoss ? '#ff5050' : '#b98cff'), align: 'center' });
+        nameLines(LEVELS[c.i].name).forEach((line, wi) => {
+          drawText(ctx, line, c.x + c.w / 2, c.y + 15 + wi * 9, { scale: 1, color: locked ? 'rgba(239,231,215,0.4)' : '#efe7d7', align: 'center' });
         });
 
         if (locked) {
           ctx.fillStyle = 'rgba(239,231,215,0.35)';
-          ctx.fillRect(c.x + c.w / 2 - 6, c.y + 62, 12, 10);
+          ctx.fillRect(c.x + c.w / 2 - 5, c.y + 36, 10, 8);
           ctx.strokeStyle = 'rgba(239,231,215,0.35)';
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(c.x + c.w / 2, c.y + 62, 4, Math.PI, 0);
+          ctx.arc(c.x + c.w / 2, c.y + 36, 3.5, Math.PI, 0);
           ctx.stroke();
           ctx.lineWidth = 1;
-          drawText(ctx, 'LOCKED', c.x + c.w / 2, c.y + 84, { scale: 1, color: 'rgba(239,231,215,0.4)', align: 'center' });
+          drawText(ctx, 'LOCKED', c.x + c.w / 2, c.y + 50, { scale: 1, color: 'rgba(239,231,215,0.4)', align: 'center' });
         } else {
           for (let s = 0; s < 3; s++) {
-            pixelStar(ctx, c.x + c.w / 2 + (s - 1) * 16, c.y + 66, 6, rec && rec.stars > s);
+            pixelStar(ctx, c.x + c.w / 2 + (s - 1) * 14, c.y + 40, 5, rec && rec.stars > s);
           }
           if (rec && rec.best) {
-            drawText(ctx, 'BEST', c.x + c.w / 2, c.y + 82, { scale: 1, color: 'rgba(239,231,215,0.5)', align: 'center' });
-            drawText(ctx, String(rec.best), c.x + c.w / 2, c.y + 92, { scale: 1, color: '#ffd75e', align: 'center' });
+            drawText(ctx, String(rec.best), c.x + c.w / 2, c.y + 50, { scale: 1, color: '#ffd75e', align: 'center' });
           } else {
-            drawText(ctx, 'NEW!', c.x + c.w / 2, c.y + 86, { scale: 1, color: CFG.ACCENT, align: 'center' });
+            drawText(ctx, 'NEW!', c.x + c.w / 2, c.y + 50, { scale: 1, color: CFG.ACCENT, align: 'center' });
           }
         }
       }

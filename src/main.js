@@ -41,8 +41,8 @@ function resize() {
   const scale = cssH / CFG.VIEW_H;
   view.w = Math.max(300, Math.ceil(cssW / scale));
   view.h = CFG.VIEW_H;
-  buffer.width = view.w;
-  buffer.height = view.h;
+  buffer.width = view.w * CFG.RES;
+  buffer.height = view.h * CFG.RES;
   ctx.imageSmoothingEnabled = false;
   screenCtx.imageSmoothingEnabled = false;
   document.body.classList.toggle('portrait', cssH > cssW && cssW < 700);
@@ -123,6 +123,7 @@ function tick(now = performance.now()) {
   scene.update(dt, view);
   endFrame();
 
+  ctx.setTransform(CFG.RES, 0, 0, CFG.RES, 0, 0);
   if (sheetMode) drawSheet(ctx, S, view.w, view.h);
   else scene.draw(ctx, view, tSec);
 
@@ -158,13 +159,16 @@ window.LB = {
   state() {
     const d = scene.debug;
     return d
-      ? { scene: 'game', x: Math.round(d.player.x), hp: d.player.hp, zombies: d.zombies.length, ult: d.st.ult, score: d.st.score, state: d.st.state, kills: d.st.kills, paused: d.st.paused, gateLocked: d.st.gateLocked }
+      ? { scene: 'game', x: Math.round(d.player.x), hp: d.player.hp, zombies: d.zombies.length, ult: d.st.ult, score: d.st.score, state: d.st.state, kills: d.st.kills, paused: d.st.paused, gateLocked: d.st.gateLocked, boss: d.boss ? { hp: d.boss.hp, state: d.boss.state, x: Math.round(d.boss.x) } : null }
       : { scene: 'menu' };
   },
   cheat: {
     ult() { scene.debug?.cheat.ult(); },
     finish() { scene.debug?.cheat.finish(); },
     hurt() { scene.debug?.cheat.hurt(); },
+    die() { scene.debug?.cheat.die(); },
+    warp(x) { scene.debug?.cheat.warp(x); },
+    bossHp(n) { const b = scene.debug?.boss; if (b) b.hp = n; },
     unlockAll() { save.unlocked = LEVELS.length; persist(); },
   },
   goto: { title: showTitle, levels: showLevels, level: startLevel },
@@ -185,6 +189,8 @@ if (auto) {
     ult: [[100, () => startLevel(0)], [400, () => P('right', true)], [3600, () => { P('right', false); scene.debug?.cheat.ult(); }], [3900, () => P('ult', true)]],
     results: [[100, () => startLevel(0)], [800, () => scene.debug?.cheat.finish()]],
     dead: [[100, () => startLevel(0)], [600, () => scene.debug?.cheat.die()]],
+    spit: [[100, () => startLevel(3)], [300, () => scene.debug?.cheat.warp(700)], [500, () => P('right', true)], [1300, () => P('right', false)]],
+    boss: [[100, () => startLevel(4)], [300, () => scene.debug?.cheat.warp(4380)], [500, () => P('right', true)], [1600, () => { P('right', false); P('fire', true); }]],
   }[auto] || [];
   for (const [t, fn] of seq) setTimeout(fn, t);
 }

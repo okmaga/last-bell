@@ -45,9 +45,9 @@ export const LEVELS = [
       { x: 1360, type: 'walker' }, { x: 1610, type: 'walker' }, { x: 1910, type: 'runner' },
       { x: 2160, type: 'walker' }, { x: 2410, type: 'walker' }, { x: 2800, type: 'brute' },
       { x: 3110, type: 'walker' }, { x: 3360, type: 'runner' }, { x: 3610, type: 'walker' },
-      { x: 3910, type: 'walker' }, { x: 4210, type: 'runner' }, { x: 4510, type: 'walker' },
-      { x: 4760, type: 'walker' }, { x: 5200, type: 'brute' }, { x: 5510, type: 'runner' },
-      { x: 5810, type: 'walker' },
+      { x: 3910, type: 'walker' }, { x: 3960, type: 'spitter' }, { x: 4210, type: 'runner' },
+      { x: 4510, type: 'walker' }, { x: 4760, type: 'walker' }, { x: 5200, type: 'brute' },
+      { x: 5510, type: 'runner' }, { x: 5810, type: 'walker' },
     ],
     ambushes: [
       { triggerX: 1980, msg: 'THEY DIG FAST!', spawns: [{ dx: -80, type: 'runner' }, { dx: 90, type: 'runner' }] },
@@ -67,11 +67,11 @@ export const LEVELS = [
     spawns: [
       { x: 620, type: 'walker' }, { x: 910, type: 'runner' }, { x: 1160, type: 'walker' },
       { x: 1410, type: 'walker' }, { x: 1720, type: 'brute' }, { x: 2010, type: 'runner' },
-      { x: 2310, type: 'walker' }, { x: 2350, type: 'walker' }, { x: 2710, type: 'runner' },
-      { x: 3010, type: 'walker' }, { x: 3310, type: 'brute' }, { x: 3610, type: 'runner' },
-      { x: 3910, type: 'walker' }, { x: 4210, type: 'runner' }, { x: 4510, type: 'walker' },
-      { x: 4552, type: 'walker' }, { x: 4910, type: 'runner' }, { x: 5210, type: 'walker' },
-      { x: 5510, type: 'runner' },
+      { x: 2310, type: 'walker' }, { x: 2350, type: 'walker' }, { x: 2560, type: 'spitter' },
+      { x: 2710, type: 'runner' }, { x: 3010, type: 'walker' }, { x: 3310, type: 'brute' },
+      { x: 3610, type: 'runner' }, { x: 3910, type: 'walker' }, { x: 4210, type: 'runner' },
+      { x: 4510, type: 'walker' }, { x: 4552, type: 'walker' }, { x: 4700, type: 'spitter' },
+      { x: 4910, type: 'runner' }, { x: 5210, type: 'walker' }, { x: 5510, type: 'runner' },
     ],
     ambushes: [
       { triggerX: 2900, spawns: [{ dx: -80, type: 'walker' }, { dx: 80, type: 'walker' }] },
@@ -87,6 +87,59 @@ export const LEVELS = [
     crates: [1510, 3710, 5610],
     pickups: [{ x: 2506, y: 190 }, { x: 4710, y: G }, { x: 6100, y: G }],
   },
+  {
+    name: 'ROOFTOP RUN',
+    subtitle: 'DODGE THE GOO',
+    theme: 'roof',
+    length: 7200,
+    parTime: 195,
+    exitX: 7080,
+    spawns: [
+      { x: 620, type: 'walker' }, { x: 880, type: 'spitter' }, { x: 1160, type: 'walker' },
+      { x: 1420, type: 'runner' }, { x: 1700, type: 'walker' }, { x: 1730, type: 'walker' },
+      { x: 2010, type: 'spitter' }, { x: 2260, type: 'runner' }, { x: 2560, type: 'brute' },
+      { x: 2910, type: 'walker' }, { x: 3210, type: 'spitter' }, { x: 3240, type: 'runner' },
+      { x: 3510, type: 'walker' }, { x: 3810, type: 'runner' }, { x: 4110, type: 'spitter' },
+      { x: 4160, type: 'walker' }, { x: 4460, type: 'brute' }, { x: 4810, type: 'runner' },
+      { x: 5110, type: 'spitter' }, { x: 5160, type: 'walker' }, { x: 5460, type: 'runner' },
+      { x: 5760, type: 'walker' }, { x: 6060, type: 'spitter' }, { x: 6110, type: 'runner' },
+      { x: 6410, type: 'walker' },
+    ],
+    ambushes: [
+      { triggerX: 1900, msg: 'THEY CLIMBED UP HERE?!', spawns: [{ dx: -80, type: 'runner' }, { dx: 90, type: 'runner' }] },
+      { triggerX: 3920, spawns: [{ dx: -70, type: 'walker' }, { dx: 80, type: 'runner' }, { dx: 130, type: 'walker' }] },
+      { triggerX: 5900, spawns: [{ dx: -90, type: 'runner' }, { dx: 90, type: 'spitter' }] },
+    ],
+    platforms: [
+      { x: 1600, y: 190, w: 58 }, { x: 2450, y: 184, w: 58 }, { x: 3350, y: 190, w: 58 },
+      { x: 4300, y: 182, w: 58 }, { x: 5300, y: 190, w: 58 }, { x: 6200, y: 186, w: 58 },
+    ],
+    crates: [1000, 2700, 4600, 6500],
+    pickups: [{ x: 2455, y: 184 }, { x: 3900, y: G }, { x: 5305, y: 190 }, { x: 6700, y: G }],
+  },
+  {
+    name: 'THE PRINCIPAL',
+    subtitle: "DETENTION'S OVER",
+    theme: 'boss',
+    length: 5200,
+    parTime: 200,
+    exitX: 5080,
+    spawns: [
+      { x: 550, type: 'runner' }, { x: 800, type: 'walker' }, { x: 830, type: 'walker' },
+      { x: 1100, type: 'spitter' }, { x: 1400, type: 'runner' }, { x: 1700, type: 'brute' },
+      { x: 2000, type: 'walker' }, { x: 2300, type: 'spitter' }, { x: 2350, type: 'runner' },
+      { x: 2650, type: 'walker' }, { x: 2950, type: 'runner' }, { x: 3250, type: 'spitter' },
+      { x: 3300, type: 'walker' }, { x: 3600, type: 'brute' }, { x: 3900, type: 'runner' },
+      { x: 4150, type: 'spitter' },
+    ],
+    ambushes: [
+      { triggerX: 2500, spawns: [{ dx: -80, type: 'walker' }, { dx: -40, type: 'walker' }] },
+    ],
+    boss: { x: 4400 }, // crossing this starts the fight; gate opens when he falls
+    platforms: [{ x: 1900, y: 190, w: 58 }, { x: 3450, y: 188, w: 58 }, { x: 4700, y: 184, w: 64 }],
+    crates: [1250, 3050],
+    pickups: [{ x: 1905, y: 190 }, { x: 3455, y: 188 }, { x: 4520, y: G }],
+  },
 ];
 
 // ------------------------------------------------------------
@@ -97,6 +150,8 @@ const THEMES = {
   dusk:   { skyTop: '#241536', skyBot: '#83334f', far: '#1c1230', mid: '#241735', ground: '#241a30', groundTop: '#3a2a4e', fog: false, moon: 0.6 },
   grave:  { skyTop: '#0c1422', skyBot: '#20384a', far: '#131c2a', mid: '#182234', ground: '#161f2c', groundTop: '#2a3a4c', fog: true,  moon: 1.0 },
   school: { skyTop: '#160b1c', skyBot: '#4d1f33', far: '#1e1024', mid: '#241224', ground: '#20141f', groundTop: '#382338', fog: false, moon: 0.8 },
+  roof:   { skyTop: '#0a0f22', skyBot: '#3a2f5e', far: '#141a30', mid: '#1c2140', ground: '#232842', groundTop: '#3c4266', fog: false, moon: 1.0, rail: true },
+  boss:   { skyTop: '#180a14', skyBot: '#5e1f2f', far: '#241019', mid: '#2a1420', ground: '#241019', groundTop: '#42222e', fog: false, moon: 0.5 },
 };
 
 function mulberry32(a) {
@@ -123,7 +178,7 @@ function deco(lv) {
   if (lv.theme === 'grave') {
     for (let x = 300; x < lv.length - 200; x += 140 + rng() * 260) d.graves.push({ x, flip: rng() < 0.5 });
   }
-  if (lv.theme === 'dusk' || lv.theme === 'school') {
+  if (lv.theme === 'dusk' || lv.theme === 'school' || lv.theme === 'boss') {
     for (let x = 260; x < lv.length - 100; x += 420) d.lamps.push(x);
   }
   for (let x = 0; x < lv.length + 400; x += 24 + rng() * 60) d.tufts.push({ x, h: 2 + rng() * 3 });
@@ -176,15 +231,25 @@ export function drawScenery(ctx, view, lv, camX, t, S) {
     }
   }
 
-  // mid fence
+  // mid fence (or rooftop railing)
   ctx.fillStyle = th.mid;
   ctx.fillRect(0, G - 26, W, 26);
-  for (const p of d.pickets) {
-    const x = p - camX * 0.55;
-    if (x < -4 || x > W + 4) continue;
-    ctx.fillRect(Math.round(x), G - 34, 2, 9);
+  if (th.rail) {
+    for (const p of d.pickets) {
+      const x = p - camX * 0.55;
+      if (x < -4 || x > W + 4) continue;
+      ctx.fillRect(Math.round(x), G - 38, 2, 13);
+    }
+    ctx.fillRect(0, G - 39, W, 2);
+    ctx.fillRect(0, G - 27, W, 2);
+  } else {
+    for (const p of d.pickets) {
+      const x = p - camX * 0.55;
+      if (x < -4 || x > W + 4) continue;
+      ctx.fillRect(Math.round(x), G - 34, 2, 9);
+    }
+    ctx.fillRect(0, G - 30, W, 2);
   }
-  ctx.fillRect(0, G - 30, W, 2);
 
   // ground band
   ctx.fillStyle = th.groundTop;
@@ -207,11 +272,12 @@ export function drawScenery(ctx, view, lv, camX, t, S) {
   for (const lx of d.lamps) {
     const x = lx - camX;
     if (x < -30 || x > W + 30) continue;
-    const flicker = lv.theme === 'school' ? 0.55 + 0.45 * Math.sin(t * 9 + lx) : 1;
+    const redLamp = lv.theme === 'school' || lv.theme === 'boss';
+    const flicker = redLamp ? 0.55 + 0.45 * Math.sin(t * 9 + lx) : 1;
     ctx.fillStyle = '#221a2e';
     ctx.fillRect(Math.round(x), G - 64, 3, 64);
     ctx.fillRect(Math.round(x - 3), G - 66, 9, 3);
-    const glow = lv.theme === 'school' ? 'rgba(255,80,90,' : 'rgba(255,179,71,';
+    const glow = redLamp ? 'rgba(255,80,90,' : 'rgba(255,179,71,';
     ctx.fillStyle = glow + 0.9 * flicker + ')';
     ctx.fillRect(Math.round(x - 1), G - 63, 5, 4);
     const grad = ctx.createRadialGradient(x + 1, G - 60, 2, x + 1, G - 60, 34);
@@ -238,29 +304,29 @@ export function drawFog(ctx, view, lv, camX, t) {
   ctx.restore();
 }
 
-// The exit gate. Locked = sealed shut until the finale horde is cleared.
+// The exit gate. Locked = sealed shut until the horde (or the boss) is done.
 export function drawGate(ctx, x, t, locked) {
   const glow = locked ? '#ff5050' : '#ff4f9a';
   const pulse = 0.6 + 0.4 * Math.sin(t * (locked ? 10 : 4));
   ctx.fillStyle = '#2c2138';
-  ctx.fillRect(x - 3, G - 58, 7, 58);
-  ctx.fillRect(x + 27, G - 58, 7, 58);
-  ctx.fillRect(x - 7, G - 64, 45, 7);
+  ctx.fillRect(x - 4, G - 74, 9, 74);
+  ctx.fillRect(x + 35, G - 74, 9, 74);
+  ctx.fillRect(x - 9, G - 82, 58, 9);
   ctx.fillStyle = '#38284a';
-  ctx.fillRect(x - 5, G - 62, 41, 2);
+  ctx.fillRect(x - 7, G - 79, 54, 2);
   ctx.save();
   ctx.globalAlpha = pulse;
-  const grad = ctx.createRadialGradient(x + 15, G - 40, 3, x + 15, G - 40, 30);
+  const grad = ctx.createRadialGradient(x + 20, G - 50, 4, x + 20, G - 50, 38);
   grad.addColorStop(0, locked ? 'rgba(255,80,80,0.5)' : 'rgba(255,79,154,0.5)');
   grad.addColorStop(1, 'rgba(255,79,154,0)');
   ctx.fillStyle = grad;
-  ctx.fillRect(x - 20, G - 70, 70, 70);
+  ctx.fillRect(x - 25, G - 90, 90, 90);
   ctx.restore();
-  drawText(ctx, locked ? 'SEALED' : 'GOAL', x + 16, G - 54, { scale: 1, color: glow, align: 'center' });
+  drawText(ctx, locked ? 'SEALED' : 'GOAL', x + 20, G - 68, { scale: 1, color: glow, align: 'center' });
   if (locked) {
     ctx.fillStyle = '#1d1326';
-    ctx.fillRect(x + 1, G - 52, 29, 52);
+    ctx.fillRect(x + 2, G - 66, 36, 66);
     ctx.fillStyle = '#38284a';
-    for (let i = 0; i < 4; i++) ctx.fillRect(x + 3 + i * 7, G - 50, 3, 50);
+    for (let i = 0; i < 5; i++) ctx.fillRect(x + 4 + i * 7, G - 64, 3, 64);
   }
 }

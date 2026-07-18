@@ -13,8 +13,10 @@ const G = CFG.GROUND_Y;
 const overlap = (ax, ay, aw, ah, bx, by, bw, bh) =>
   ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 
-const Z_STATS = { walker: CFG.WALKER, runner: CFG.RUNNER, brute: CFG.BRUTE };
-const Z_BOX = { walker: [12, 22], runner: [12, 20], brute: [18, 27] };
+const Z_STATS = { walker: CFG.WALKER, runner: CFG.RUNNER, brute: CFG.BRUTE, spitter: CFG.SPITTER };
+const Z_BOX = { walker: [16, 28], runner: [16, 26], brute: [24, 36], spitter: [15, 25] };
+const P_BOX = [13, 32];
+const BOSS_BOX = [34, 48];
 
 export function createGame(S, levelIndex, hooks) {
   const lv = LEVELS[levelIndex];
@@ -26,7 +28,9 @@ export function createGame(S, levelIndex, hooks) {
   };
 
   const zombies = lv.spawns.map((s, i) => makeZombie(s.type, s.x, i));
-  const bullets = [], skulls = [], particles = [], popups = [];
+  const bullets = [], skulls = [], globs = [], particles = [], popups = [];
+  let boss = null;
+  const arenaLeft = lv.boss ? lv.boss.x - 40 : 0;
   const pickups = lv.pickups.map((p) => ({ x: p.x, y: p.y, bob: Math.random() * 6, taken: false }));
 
   const crateH = S.crate.h, crateW = S.crate.w;
@@ -38,10 +42,10 @@ export function createGame(S, levelIndex, hooks) {
   const st = {
     cam: 0, shake: 0, time: 0, score: 0, kills: 0, streak: 0, streakT: 0,
     hitsTaken: 0, ult: 0, ultTrickle: 0, ulting: 0, dark: 0, hurtFlash: 0, whiteFlash: 0,
-    state: 'play', intro: 1.8, paused: false, muted: isMuted(),
+    state: 'play', intro: 1.8, paused: false, muted: isMuted(), slowmo: 0,
     toast: null, toastT: 0, groanT: 3,
     ambushes: lv.ambushes.map(() => false),
-    finaleWave: -1, finaleDone: !lv.finale, gateLocked: false,
+    finaleWave: -1, finaleDone: !lv.finale, gateLocked: false, bossDone: false,
     deadT: 0, goalT: 0, ultReadyPing: false,
   };
 
@@ -50,7 +54,16 @@ export function createGame(S, levelIndex, hooks) {
       type, x, y: G, vx: 0, hp: Z_STATS[type].hp, dir: -1,
       state: rising ? 'rising' : 'idle', riseT: 0, animT: Math.random() * 10,
       skin: seed % 3, flash: 0, stagger: 0, aggro: rising, finale: false, wander: x,
+      spitT: 0.8 + Math.random() * 1.2, windup: 0,
     };
+  }
+
+  function spitGlob(x0, y0, tx, ty, flight = CFG.GLOB_FLIGHT) {
+    const vx = Math.max(-210, Math.min(210, (tx - x0) / flight));
+    const vy = (ty - y0) / flight - 0.5 * CFG.GLOB_GRAVITY * flight;
+    globs.push({ x: x0, y: y0, vx, vy });
+    burst(x0, y0 + 8, 3, CFG.GOO, 40, 200);
+    sfx.spit();
   }
 
   function toast(text, dur = 1.6) { st.toast = text; st.toastT = dur; }
@@ -140,6 +153,30 @@ export function createGame(S, levelIndex, hooks) {
     st.shake = Math.max(st.shake, 3 * CFG.SHAKE_MULT);
   }
 
+  function hurtBoss(dmg) {
+    if (!boss || boss.hp <= 0) return;
+    boss.hp -= dmg;
+    boss.flash = 0.07;
+    if (boss.hp <= 0) {
+      boss.hp = 0;
+      boss.state = 'dying';
+      boss.t = 0;
+      st.slowmo = 1.1;
+      st.whiteFlash = 0.25;
+      st.shake = Math.max(st.shake, 10 * CFG.SHAKE_MULT);
+      st.score += CFG.BOSS.score;
+      st.kills++;
+      popups.push({ x: boss.x, y: boss.y - 52, text: `+${CFG.BOSS.score}`, color: '#ffd75e', t: 1.2 });
+      burst(boss.x, boss.y, 40, CFG.GOO, 180, 300);
+      for (const z of zombies) if (z.hp > 0) killZombie(z, { charge: false });
+      pickups.push({ x: boss.x - 16, y: G, bob: 0, taken: false }, { x: boss.x + 16, y: G, bob: 0.5, taken: false });
+      st.bossDone = true;
+      st.gateLocked = false;
+      toast('DETENTION DISMISSED!', 2.2);
+      sfx.bossDie();
+    }
+  }
+
   function finish() {
     stopMusic();
     sfx.goal();
@@ -192,6 +229,7 @@ export function createGame(S, levelIndex, hooks) {
       }
       dt *= 0.25; // world crawls while she's down
     }
+    if (st.slowmo > 0) { st.slowmo = Math.max(0, st.slowmo - dt); dt *= 0.35; }
 
     st.time += st.state === 'play' ? dt : 0;
     st.intro = Math.max(0, st.intro - dt);
@@ -237,7 +275,8 @@ export function createGame(S, levelIndex, hooks) {
       p.vy = Math.min(CFG.MAX_FALL, p.vy + CFG.GRAVITY * dt);
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.x = Math.max(12, Math.min(lv.length - 12, p.x));
+      const leftWall = boss && boss.hp > 0 ? arenaLeft : 12;
+      p.x = Math.max(leftWall, Math.min(lv.length - 12, p.x));
 
       p.onGround = false;
       if (p.y >= G) {
@@ -260,9 +299,9 @@ export function createGame(S, levelIndex, hooks) {
         p.fireCd = 1 / CFG.FIRE_RATE;
         p.fireFlash = 0.06;
         p.recoil = 0.05;
-        bullets.push({ x: p.x + p.facing * 14, y: p.y - 16, vx: p.facing * CFG.BULLET_SPEED });
+        bullets.push({ x: p.x + p.facing * 18, y: p.y - 21, vx: p.facing * CFG.BULLET_SPEED });
         particles.push({
-          x: p.x + p.facing * 8, y: p.y - 16, vx: -p.facing * (30 + Math.random() * 20),
+          x: p.x + p.facing * 10, y: p.y - 21, vx: -p.facing * (30 + Math.random() * 20),
           vy: -70 - Math.random() * 30, life: 0.6, maxLife: 0.6, color: PALY(), size: 1, grav: 420, bounce: true,
         });
         sfx.shot();
@@ -306,6 +345,90 @@ export function createGame(S, levelIndex, hooks) {
       }
     }
 
+    // ---- THE PRINCIPAL ----
+    if (lv.boss && !boss && !st.bossDone && p.x > lv.boss.x) {
+      boss = {
+        x: Math.min(lv.exitX - 90, lv.boss.x + 260), y: G, hp: CFG.BOSS.hp, maxHp: CFG.BOSS.hp,
+        dir: -1, state: 'entrance', t: 0, animT: 0, attackCd: 1.6, attacks: 0,
+        flash: 0, chargeDir: -1, spitN: 0, sink: 0,
+      };
+      st.gateLocked = true;
+      toast('"NO RUNNING IN MY SCHOOL!"', 2.4);
+      sfx.roar();
+      st.shake = Math.max(st.shake, 6 * CFG.SHAKE_MULT);
+    }
+    if (boss && st.state === 'play') {
+      boss.t += dt;
+      boss.animT += dt;
+      boss.flash = Math.max(0, boss.flash - dt);
+      if (boss.state === 'dying') {
+        boss.sink = boss.t * 16;
+        if (Math.random() < 0.3) burst(boss.x + (Math.random() - 0.5) * 30, boss.y - Math.random() * 30, 4, CFG.GOO, 80, 300);
+        if (boss.t > 1.5) boss = null;
+      } else if (!p.dead) {
+        const bdist = Math.abs(boss.x - p.x);
+        if (boss.state !== 'charge') boss.dir = p.x > boss.x ? 1 : -1;
+        switch (boss.state) {
+          case 'entrance':
+            boss.x -= 24 * dt;
+            if (boss.t > 1.2) { boss.state = 'walk'; boss.t = 0; }
+            break;
+          case 'walk':
+            boss.x += boss.dir * CFG.BOSS.speed * dt;
+            boss.attackCd -= dt;
+            if (boss.attackCd <= 0) {
+              boss.attacks++;
+              boss.t = 0;
+              if (boss.attacks % 3 === 0) { boss.state = 'roar'; sfx.roar(); }
+              else if (bdist > 110) { boss.state = 'chargeWind'; sfx.gurgle(); }
+              else { boss.state = 'spitWind'; sfx.gurgle(); }
+            }
+            break;
+          case 'chargeWind':
+            if (boss.t > 0.7) {
+              boss.state = 'charge'; boss.t = 0; boss.chargeDir = boss.dir;
+              sfx.charge();
+              st.shake = Math.max(st.shake, 4 * CFG.SHAKE_MULT);
+            }
+            break;
+          case 'charge':
+            boss.x += boss.chargeDir * CFG.BOSS.chargeSpeed * dt;
+            particles.push({ x: boss.x - boss.chargeDir * 16, y: G, vx: -boss.chargeDir * 40, vy: -40 - Math.random() * 50, life: 0.4, maxLife: 0.4, color: '#6b5a45', size: 2, grav: 300 });
+            if (boss.x < arenaLeft + 24 || boss.x > lv.length - 30 || boss.t > 1.3) {
+              boss.state = 'stagger'; boss.t = 0;
+              st.shake = Math.max(st.shake, 6 * CFG.SHAKE_MULT);
+              sfx.brutehit();
+            }
+            break;
+          case 'spitWind':
+            if (boss.t > 0.5) { boss.state = 'spit'; boss.t = 0; boss.spitN = 0; }
+            break;
+          case 'spit':
+            if (boss.t > boss.spitN * 0.13) {
+              spitGlob(boss.x + boss.dir * 16, boss.y - 42, p.x + (boss.spitN - 1.5) * 30, p.y - 14, 0.78);
+              boss.spitN++;
+              if (boss.spitN >= 4) { boss.state = 'walk'; boss.attackCd = 1.5 + Math.random(); }
+            }
+            break;
+          case 'roar':
+            if (boss.t > 0.8) {
+              if (zombies.filter((z) => z.hp > 0).length < 5) {
+                spawnRising([{ dx: -85, type: 'walker' }, { dx: 85, type: 'walker' }], p.x);
+              }
+              boss.state = 'walk'; boss.attackCd = 2 + Math.random();
+            }
+            break;
+          case 'stagger':
+            if (boss.t > 1.1) { boss.state = 'walk'; boss.attackCd = 1.2; }
+            break;
+        }
+        if (overlap(p.x - P_BOX[0] / 2, p.y - P_BOX[1], P_BOX[0], P_BOX[1],
+                    boss.x - BOSS_BOX[0] / 2, boss.y - BOSS_BOX[1], BOSS_BOX[0], BOSS_BOX[1])) {
+          hurtPlayer(CFG.BOSS.dmg, boss.x);
+        }
+      }
+    }
+
     // ---- zombies ----
     for (const z of zombies) {
       if (z.hp <= 0) continue;
@@ -326,8 +449,24 @@ export function createGame(S, levelIndex, hooks) {
       if (z.state === 'idle') {
         z.x += Math.sin(z.animT * 0.6 + z.wander) * 3 * dt;
       } else if (z.state === 'chase' && !p.dead) {
-        if (z.stagger <= 0) {
-          const stats = Z_STATS[z.type];
+        const stats = Z_STATS[z.type];
+        if (z.type === 'spitter') {
+          z.dir = p.x > z.x ? 1 : -1;
+          if (z.stagger <= 0 && z.windup <= 0) {
+            if (distP < 70) z.x -= z.dir * 28 * dt;            // keep its distance
+            else if (distP > stats.range) z.x += z.dir * stats.speed * dt;
+            z.spitT -= dt;
+            if (z.spitT <= 0 && distP < stats.range + 20 && onScreen) {
+              z.spitT = stats.cooldown + Math.random() * 0.6;
+              z.windup = 0.45;
+              sfx.gurgle();
+            }
+          }
+          if (z.windup > 0) {
+            z.windup -= dt;
+            if (z.windup <= 0) spitGlob(z.x + z.dir * 8, z.y - 22, p.x, p.y - 14);
+          }
+        } else if (z.stagger <= 0) {
           let sp = stats.speed;
           if (z.type === 'runner' && distP < 95) sp *= 1.7;
           z.dir = p.x > z.x ? 1 : -1;
@@ -338,7 +477,7 @@ export function createGame(S, levelIndex, hooks) {
 
       const [zw, zh] = Z_BOX[z.type];
       if (!p.dead && st.state === 'play' &&
-          overlap(p.x - 5, p.y - 24, 10, 24, z.x - zw / 2, z.y - zh, zw, zh)) {
+          overlap(p.x - P_BOX[0] / 2, p.y - P_BOX[1], P_BOX[0], P_BOX[1], z.x - zw / 2, z.y - zh, zw, zh)) {
         hurtPlayer(Z_STATS[z.type].dmg, z.x);
       }
     }
@@ -362,6 +501,13 @@ export function createGame(S, levelIndex, hooks) {
           break;
         }
       }
+      if (!b.dead && boss && boss.hp > 0 &&
+          b.x > boss.x - BOSS_BOX[0] / 2 && b.x < boss.x + BOSS_BOX[0] / 2 && b.y > boss.y - BOSS_BOX[1]) {
+        b.dead = true;
+        burst(b.x, b.y, 3, CFG.ACCENT, 50, 200);
+        sfx.brutehit();
+        hurtBoss(CFG.BULLET_DMG);
+      }
     }
 
     // ---- ult skulls ----
@@ -377,7 +523,33 @@ export function createGame(S, levelIndex, hooks) {
           sfx.skull();
         }
       }
+      if (boss && boss.hp > 0 && Math.abs(sk.x - boss.x) < BOSS_BOX[0] / 2 + 5 && sk.y > boss.y - BOSS_BOX[1] - 6) {
+        sk.dead = true;
+        hurtBoss(2);
+        sfx.skull();
+      }
       if (sk.x < st.cam - 80 || sk.x > st.cam + view.w + 80) sk.dead = true;
+    }
+
+    // ---- goo globs (dodge these) ----
+    for (const gl of globs) {
+      gl.vy += CFG.GLOB_GRAVITY * dt;
+      gl.x += gl.vx * dt;
+      gl.y += gl.vy * dt;
+      if (!p.dead && st.state === 'play' &&
+          gl.x > p.x - P_BOX[0] / 2 - 3 && gl.x < p.x + P_BOX[0] / 2 + 3 &&
+          gl.y > p.y - P_BOX[1] - 3 && gl.y < p.y + 3) {
+        gl.dead = true;
+        hurtPlayer(1, gl.x - Math.sign(gl.vx) * 8);
+        burst(gl.x, gl.y + 6, 6, CFG.GOO, 70, 260);
+        continue;
+      }
+      if (gl.y >= G + 1) {
+        gl.dead = true;
+        burst(gl.x, G, 5, CFG.GOO, 60, 240);
+        sfx.gloop();
+      }
+      if (gl.x < st.cam - 120 || gl.x > st.cam + view.w + 120) gl.dead = true;
     }
 
     // ---- pickups ----
@@ -385,7 +557,7 @@ export function createGame(S, levelIndex, hooks) {
       if (pk.taken) continue;
       pk.bob += dt * 3;
       if (pk.ttl !== undefined) { pk.ttl -= dt; if (pk.ttl <= 0) { pk.taken = true; continue; } }
-      if (!p.dead && Math.abs(pk.x - p.x) < 12 && Math.abs(pk.y - p.y) < 20) {
+      if (!p.dead && Math.abs(pk.x - p.x) < 16 && Math.abs(pk.y - p.y) < 26) {
         pk.taken = true;
         player.hp = Math.min(CFG.PLAYER_HP, player.hp + CFG.HEAL_AMOUNT);
         popups.push({ x: p.x, y: p.y - 34, text: `+${CFG.HEAL_AMOUNT} HP`, color: '#8dff70', t: 0.8 });
@@ -406,7 +578,7 @@ export function createGame(S, levelIndex, hooks) {
     }
     for (const pop of popups) { pop.t -= dt; pop.y -= 16 * dt; }
 
-    cull(bullets); cull(skulls); cull(particles, (x) => x.life <= 0); cull(popups, (x) => x.t <= 0);
+    cull(bullets); cull(skulls); cull(globs); cull(particles, (x) => x.life <= 0); cull(popups, (x) => x.t <= 0);
     for (let i = zombies.length - 1; i >= 0; i--) if (zombies[i].hp <= 0) zombies.splice(i, 1);
 
     // ---- groans ----
@@ -481,7 +653,9 @@ export function createGame(S, levelIndex, hooks) {
       const zx = z.x - st.cam;
       if (zx < -40 || zx > view.w + 40) continue;
       const frames = S.zombies[z.type][z.skin];
-      const spr = frames[Math.floor(z.animT * 4) % 2];
+      const spr = z.type === 'spitter'
+        ? frames[z.windup > 0 ? 1 : 0]
+        : frames[Math.floor(z.animT * 4) % 2];
       const flip = z.state === 'chase' ? z.dir < 0 : (z.x > p.x);
       if (z.state === 'rising') {
         const rise = Math.min(1, z.riseT / 0.7);
@@ -494,6 +668,18 @@ export function createGame(S, levelIndex, hooks) {
       } else {
         drawAnchored(ctx, spr, zx, z.y, { flip, white: z.flash > 0 });
       }
+    }
+
+    // THE PRINCIPAL
+    if (boss) {
+      const bx = boss.x - st.cam;
+      const bspr = S.boss[Math.floor(boss.animT * (boss.state === 'charge' ? 10 : 4)) % 2];
+      const winding = boss.state === 'chargeWind' || boss.state === 'spitWind' || boss.state === 'roar';
+      const flashing = boss.flash > 0 || (winding && Math.floor(boss.animT * 8) % 2 === 0);
+      drawAnchored(ctx, bspr, bx, boss.y + boss.sink, {
+        flip: boss.dir < 0, white: flashing, scale: 2,
+        alpha: boss.state === 'dying' ? Math.max(0, 1 - boss.t / 1.4) : 1,
+      });
     }
 
     // Hana
@@ -515,7 +701,7 @@ export function createGame(S, levelIndex, hooks) {
       }
       if (p.fireFlash > 0 && !p.dead) {
         const fspr = S.flash[Math.floor(p.fireFlash * 40) % 2];
-        blit(ctx, fspr, p.x - st.cam + p.facing * 15 - fspr.w / 2, p.y - 16 - fspr.h / 2);
+        blit(ctx, fspr, p.x - st.cam + p.facing * 19 - fspr.w / 2, p.y - 21 - fspr.h / 2);
       }
     }
 
@@ -537,6 +723,17 @@ export function createGame(S, levelIndex, hooks) {
       ctx.fillStyle = 'rgba(255,79,154,0.4)';
       ctx.fillRect(bx - Math.sign(b.vx) * 7, Math.round(b.y), 5, 1);
       ctx.fillStyle = CFG.ACCENT;
+    }
+
+    // goo globs
+    for (const gl of globs) {
+      const gx = gl.x - st.cam;
+      ctx.fillStyle = 'rgba(141,255,112,0.35)';
+      ctx.beginPath(); ctx.arc(gx - gl.vx * 0.03, gl.y - gl.vy * 0.03, 1.9, 0, 6.29); ctx.fill();
+      ctx.fillStyle = CFG.GOO;
+      ctx.beginPath(); ctx.arc(gx, gl.y, 2.7, 0, 6.29); ctx.fill();
+      ctx.fillStyle = '#d6ffc8';
+      ctx.fillRect(Math.round(gx) - 1, Math.round(gl.y) - 1, 1, 1);
     }
 
     // particles
@@ -578,6 +775,7 @@ export function createGame(S, levelIndex, hooks) {
       hp: Math.max(0, player.hp), maxHp: CFG.PLAYER_HP,
       ult: st.ult, ultMax: CFG.ULT_KILLS,
       score: st.score, streak: st.streak, streakT: st.streakT, time: st.time,
+      boss: boss && boss.state !== 'dying' && boss.state !== 'entrance' ? { hp: boss.hp, maxHp: boss.maxHp } : null,
     }, t);
 
     if (st.toastT > 0 && st.toast) {
@@ -611,6 +809,6 @@ export function createGame(S, levelIndex, hooks) {
   return {
     update, draw,
     forcePause() { if (st.state === 'play' && !st.paused) { st.paused = true; stopMusic(); } },
-    get debug() { return { player, zombies, st, cheat: { ult: () => { st.ult = CFG.ULT_KILLS; }, finish, hurt: () => hurtPlayer(1, player.x + 10), die: () => { player.hp = 1; hurtPlayer(1, player.x + 10); } } }; },
+    get debug() { return { player, zombies, st, get boss() { return boss; }, cheat: { ult: () => { st.ult = CFG.ULT_KILLS; }, finish, hurt: () => hurtPlayer(1, player.x + 10), die: () => { player.hp = 1; hurtPlayer(1, player.x + 10); }, warp: (x) => { player.x = x; } } }; },
   };
 }
