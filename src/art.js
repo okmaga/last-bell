@@ -17,10 +17,14 @@ export const PAL = {
   W: '#f2eee2', V: '#c6bfae', f: '#3a2a22',
   g: '#6b6478', G: '#3a3448',
   m: '#ff8ec4', // cheek blush
-  // zombies
-  z: '#93b06b', Z: '#66814a', q: '#8dff70',
-  t: '#5d5378', T: '#433a58',
-  c: '#4a3a2a', // torn cloth / dirt
+  // zombies — cartoon greens + school rags + gore accents
+  z: '#a8e060', Z: '#6fb838', a: '#d4ff9a', // flesh light / mid / highlight
+  q: '#f0ff70', // iris glow
+  t: '#4a3a6a', T: '#2e2448', // pants
+  c: '#7a5cff', C: '#a088ff', // torn school blazer (reads at a glance)
+  i: '#1a1008', // sockets / mouth pit
+  j: '#fff4c0', // teeth
+  l: '#ff5a7a', // tongue / wound
   // props / fx
   y: '#ffd75e', Y: '#fff3c0',
   d: '#7a5a3f', D: '#57402c',
@@ -80,7 +84,7 @@ function scale2x(src) {
   return out;
 }
 
-function bake(rows, { remap = {}, outline = true } = {}) {
+function bake(rows, { remap = {}, outline = true, smooth = 2 } = {}) {
   const h = rows.length;
   const w = Math.max(...rows.map((r) => r.length));
   const pad = outline ? 1 : 0;
@@ -103,7 +107,10 @@ function bake(rows, { remap = {}, outline = true } = {}) {
       }
     }
   }
-  const hi = scale2x(scale2x(c));
+  // Scale2x passes: denser source grids need fewer upscales to stay sharp.
+  let hi = c;
+  const passes = Math.max(1, Math.min(3, smooth | 0));
+  for (let i = 0; i < passes; i++) hi = scale2x(hi);
   const white = makeCanvas(hi.width, hi.height);
   const wx = white.getContext('2d');
   wx.drawImage(hi, 0, 0);
@@ -144,36 +151,36 @@ export function blit(ctx, spr, x, y, alpha = 1) {
 
 const HEAD_A = [
   '.......hhhhhhhh........',
-  '......hhhhhhhhhh.......',
-  '.....hhHHHHhhhhhh......',
+  '......hhHHHHhhhh.......',
+  '.....hHHHHHHhhhhh......',
   '.....hHHhhhhhhhhh......',
   '....hhhhhhhhhhhhhh.....',
   '...hhhhhhsssssssss.....',
   '...hh.hhhsswesssss.....',
-  '..hhh.hhhssseessss.....',
+  '..hhh.hhhssSweesss.....',
   '..hpp.hhhsssmmssss.....',
-  '..hpp..hhsssssssss.....',
+  '..hpp..hhssssSssss.....',
   '...pp..hhssSsssSss.....',
   '..hh....hhsssssss......',
-  '..hh......sssss........',
+  '..hh......ssSsss.......',
   '..hpp.....sss..........',
   '..hpp..................',
   '...pp..................',
 ];
 const HEAD_B = [
   '.......hhhhhhhh........',
-  '......hhhhhhhhhh.......',
-  '.....hhHHHHhhhhhh......',
+  '......hhHHHHhhhh.......',
+  '.....hHHHHHHhhhhh......',
   '.....hHHhhhhhhhhh......',
   '....hhhhhhhhhhhhhh.....',
   '...hhhhhhsssssssss.....',
   '..hhh.hhhsswesssss.....',
-  '..hhh.hhhssseessss.....',
+  '..hhh.hhhssSweesss.....',
   '...hpphhhsssmmssss.....',
-  '...hpp.hhsssssssss.....',
+  '...hpp.hhssssSssss.....',
   '....pp.hhssSsssSss.....',
   '...hh...hhsssssss......',
-  '...hh.....sssss........',
+  '...hh.....ssSsss.......',
   '...hpp....sss..........',
   '....pp.................',
   '....pp.................',
@@ -183,9 +190,9 @@ const TORSO = [
   '.....KKkkkkkkkkk.......',
   '....KKkkkkkkkkkkkk.....',
   '....Kkbbbbbbbbkkkkss...',
-  '.....kkkkbbkkkkkkssgggg',
+  '.....kkbWWbbWWkkkssgggg',
   '.....kkbbbbbbbbkssgGpGG',
-  '.....kkkkkbbkkkkk..gg..',
+  '.....kkkbbWWbbkkk..gg..',
   '.....kkbbbbbbkkkk..gg..',
   '......kkkkkkkkkk.......',
   '.....rrRrrRrrRrr.......',
@@ -252,161 +259,185 @@ const heroFrame = (head, headDy, legs, torsoDy = 12, legsDy = 23) =>
   bake(compose(24, 32, [[head, 0, headDy], [TORSO, 0, torsoDy], [legs, 0, legsDy]]));
 
 // ============================================================
-// ZOMBIES — clear head, jaw, torn shirt, reaching arms. Face RIGHT.
+// ZOMBIES — cartoon shamblers. Big heads, readable faces, clear
+// limbs. Face RIGHT. (j=teeth, l=tongue/wound, q=iris, e=pupil)
 // ============================================================
 
+// Walker — chibi head, vacant grin, reaching arms, torn blazer (28 wide)
 const ZBODY = [
-  '......zzzzzzz.....',
-  '.....zzzzzzzzz....',
-  '.....zZzzqzzzz....',
-  '.....zzzqqzzzz....',
-  '.....zzwwwwzzz....',
-  '......zwwwwz......',
-  '.......zzzz.......',
-  '.....cccccccc.....',
-  '....cccttttccc....',
-  '...cccTttttzzzzzz.',
-  '...ccttttttzzzzz..',
-  '...ccttttt..zz.zz.',
-  '...ccTttttzzzz....',
-  '....cctttt..zzz.z.',
-  '.....ccttt........',
-  '......ccc.........',
+  '.........aaazzzzzzaa........',
+  '........azzzzzzzzzza........',
+  '.......azZwwwwwwwwZZa.......',
+  '.......azZqeZ..ZqeZZa.......',
+  '.......azZeeZ..ZeeZZa.......',
+  '.......azZZ......ZZZa.......',
+  '........azZjjjjjjZZa........',
+  '.........azZllllZZa.........',
+  '..........azzzzzza..........',
+  '.........CCCCCCCCC..........',
+  '........CCcccccccCC.........',
+  '.......CCccTTTTTccCC.zzz....',
+  '......CCccTTTTTTccC.zzzzz...',
+  '......CCcccccccccC..zzazzz..',
+  '......CCccTTTTTTccC.zzzz....',
+  '.......CCcccccccCC...zzz....',
+  '........CCCCCCC.............',
+  '.........CCCCC..............',
 ];
 const ZLEGS_A = [
-  '......TT....TT....',
-  '......zz....zz....',
-  '.....zz.....zz....',
-  '.....zz......zz...',
-  '....zz.......zz...',
-  '....ff........ff..',
+  '........TT......TT..........',
+  '........zz......zz..........',
+  '.......azz......zza.........',
+  '.......zz........zz.........',
+  '......zz..........zz........',
+  '......ff..........ff........',
 ];
 const ZLEGS_B = [
-  '.......TT..TT.....',
-  '.......zz..zz.....',
-  '.......zz..zz.....',
-  '......zz....zz....',
-  '......zz....zz....',
-  '.....ff.....ff....',
+  '.........TT....TT...........',
+  '.........zz....zz...........',
+  '........azz....zza..........',
+  '........zz......zz..........',
+  '.......zz........zz.........',
+  '.......ff........ff.........',
 ];
 
+// Runner — lean lunge, jaw open, long grabby arms (28 wide)
 const RBODY = [
-  '..................',
-  '........zzzzzzz...',
-  '.......zzzzzzzzz..',
-  '.......zZzqzzzzz..',
-  '.......zzzqqzzzz..',
-  '........zwwwwz....',
-  '.....c..zzzzz.....',
-  '....cccccccc......',
-  '...ccccttttzzzzz..',
-  '...ccttTtttzzzz...',
-  '...ccttttt.zz.zzz.',
-  '...cctttttzzz.....',
-  '....cctttt........',
-  '.....cccc.........',
+  '.............aaaaaa.........',
+  '............azzzzzza........',
+  '...........azZwwwwZZa.......',
+  '...........azZqeZqeZa.......',
+  '...........azZeeZeeZa.......',
+  '............azZ..ZZa........',
+  '........C....azZjjZa........',
+  '.......CCCCcccccccc.........',
+  '......CCccTTTTTzzzzzzzz.....',
+  '......CCccTTTT.zzzzzzzz.....',
+  '......CCcccccc..zzazzzz.....',
+  '......CCccTTTT.zzzz.........',
+  '.......CCccccc..............',
+  '........CCCCC...............',
+  '............................',
 ];
 const RLEGS_A = [
-  '...TT........TT...',
-  '..zz..........zz..',
-  '.zz............zz.',
-  'ff..............ff',
+  '....TT..............TT......',
+  '...azz..............zza.....',
+  '..zz..................zz....',
+  '.ff....................ff...',
 ];
 const RLEGS_B = [
-  '.....TT....TT.....',
-  '.....zz.....zz....',
-  '....zz......zz....',
-  '...ff........ff...',
+  '.......TT........TT.........',
+  '.......zz.........zz........',
+  '......azz.........zza.......',
+  '.....ff.............ff......',
 ];
 
+// Spitter — pot belly, puffy cheeks; B = windup spit (28 wide)
 const SBODY_A = [
-  '....zzzzzz........',
-  '...zzzzzzzz.......',
-  '...zZzqzzzz.......',
-  '...zzzzqzzz.......',
-  '....zwwwwzz.......',
-  '.....zzzzz........',
-  '...cccccccc.......',
-  '..cccctttttc......',
-  '..ccTtttttttzz....',
-  '..ccttttttttt.....',
-  '..ccttTtttttt.....',
-  '...ccttttttt......',
-  '....ccttttt.......',
-  '.....cccc.........',
+  '.........aaaaaaaa...........',
+  '........azzzzzzzza..........',
+  '.......azZwwwwwwZZa.........',
+  '.......azZqeZZqeZZa.........',
+  '.......azZeeZZeeZZa.........',
+  '........azZmmmmZZa..........',
+  '.........azZjjZZa...........',
+  '........CCCCCCCCC...........',
+  '.......CCcccccccCC..........',
+  '.......CCccTTTTTcCCzzz......',
+  '.......CCccccccccCC.........',
+  '.......CCccTTTTTcCC.........',
+  '........CCcccccccC..........',
+  '.........CCCCCCC............',
 ];
 const SBODY_B = [
-  '...zzzzzzz........',
-  '..zzzzzzzzz.......',
-  '..zZzqzzzzz.......',
-  '..zzzzzqzzzz......',
-  '..zzwwwwwzzz......',
-  '..zwwwwwwzz.......',
-  '...zzzzzzz........',
-  '..ccccccccc.......',
-  '.cccctttttttz.....',
-  '.ccTttttttttt.....',
-  '.ccttttTttttt.....',
-  '..ccttttttttt.....',
-  '...ccttttttt......',
-  '....cccccc........',
+  '........aaaaaaaaa...........',
+  '.......azzzzzzzzza..........',
+  '.......azZwwwwwwZZa.........',
+  '.......azZqeZZqeZZa.........',
+  '.......azZeeZZeeZZa.........',
+  '.......azZmmmmmmZa..........',
+  '........azZjjllZa...........',
+  '.......CCCCCCCCCCC..........',
+  '......CCcccccccccCCq........',
+  '......CCccTTTTTTccCC........',
+  '......CCccccccccccCC........',
+  '......CCccTTTTTTccCC........',
+  '.......CCccccccccC..........',
+  '........CCCCCCC.............',
 ];
 const SLEGS = [
-  '.....TT....TT.....',
-  '.....zz....zz.....',
-  '.....zz....zz.....',
-  '....zz......zz....',
-  '...ff........ff...',
+  '.......TT......TT...........',
+  '.......zz......zz...........',
+  '.......zz......zz...........',
+  '......azz......zza..........',
+  '.....ff..........ff.........',
 ];
 
+// Brute — barrel chest, tiny angry head, tree-trunk arms (36 wide)
 const BBODY = [
-  '.........zzzzzzzz.........',
-  '........zzzzzzzzzz........',
-  '........zZzzqzzzzz........',
-  '........zzzzzzzqzz........',
-  '.....zzzzzzzzzzzzzz.......',
-  '...zzzzzzzzzzzzzzzzzzz....',
-  '..zzzzzzcccccccczzzzzz....',
-  '..zzzz.ccccttttcc.zzzzz...',
-  '.zzzz..ccTtttttt...zzzzz..',
-  '.zzzz..ccttttttt...zzzzz..',
-  '.zzz...ccttttttt....zzzz..',
-  '.zzz...ccTtttttt....zzz...',
-  '.zz....cctttttttt...zzz...',
-  '.zz....cctttttttt....zz...',
-  '.......ccttttttt..........',
-  '........ccttttt...........',
-  '.........cccc.............',
+  '..............aaaaaaaa..............',
+  '.............azzzzzzzza.............',
+  '.............azZwwwwwwZa............',
+  '.............azZqeZZqeZa............',
+  '.............azZeeZZeeZa............',
+  '..............azZiiZZa..............',
+  '.........aaaaaazZjjZZaaaaaa.........',
+  '.......azzzzzzzCCCCCCCCCzzzzzza.....',
+  '......azzzzz.CCcccccccCC.zzzzzza....',
+  '.....azzzzz..CCccTTTTTcC..zzzzzza...',
+  '.....azzzzz..CCccccccccC..zzzzzza...',
+  '.....azzzz...CCccTTTTTcC...zzzzzza..',
+  '.....azzzz...CCccccccccC...zzzzzza..',
+  '.....azzz....CCccTTTTTcC...zzzzzza..',
+  '.....azzz....CCccccccccCC...zzzzza..',
+  '.............CCcccccccCC............',
+  '..............CCCCCCCC..............',
+  '...............CCCCCC...............',
 ];
 const BLEGS_A = [
-  '.......TTT...TTT..........',
-  '.......zzz...zzz..........',
-  '......zzz.....zzz.........',
-  '......zzz.....zzz.........',
-  '.....zzz.......zzz........',
-  '.....zzz.......zzz........',
-  '....fff.........fff.......',
+  '...........TTT......TTT.............',
+  '...........zzz......zzz.............',
+  '..........azz........zza............',
+  '..........zz..........zz............',
+  '.........zz............zz...........',
+  '.........zz............zz...........',
+  '........fff............fff..........',
 ];
 const BLEGS_B = [
-  '........TTT..TTT..........',
-  '........zzz..zzz..........',
-  '.......zzz....zzz.........',
-  '.......zzz....zzz.........',
-  '......zzz.....zzz.........',
-  '......zzz.....zzz.........',
-  '.....fff.......fff........',
+  '............TTT....TTT..............',
+  '............zzz....zzz..............',
+  '...........azz......zza.............',
+  '...........zz........zz.............',
+  '..........zz..........zz............',
+  '..........zz..........zz............',
+  '.........fff..........fff...........',
 ];
 
 const zFrame = (body, legs, w, h, legDy, remap) =>
-  bake(compose(w, h, [[body, 0, 0], [legs, 0, legDy]]), { remap });
+  bake(compose(w, h, [[body, 0, 0], [legs, 0, legDy]]), { remap, smooth: 2 });
 
 export const ZOMBIE_SKINS = [
   {},
-  { z: '#b3a55e', Z: '#8a7d42', t: '#6b4a4a', T: '#4d3333', c: '#5a4030' },
-  { z: '#7ba8a2', Z: '#567d78', t: '#4f5d82', T: '#38425e', c: '#3a4050' },
+  // mustard / rotten khaki + rust blazer
+  {
+    z: '#d4c050', Z: '#a89830', a: '#f0e080', q: '#ffff90',
+    t: '#6b3a3a', T: '#4a2424', c: '#c07040', C: '#e09058',
+    i: '#2a1810', j: '#fff0c0', l: '#e06070',
+  },
+  // teal swamp + slate coat
+  {
+    z: '#60d0b8', Z: '#3a9880', a: '#a0ffe8', q: '#c8fff0',
+    t: '#3a4a6a', T: '#283448', c: '#5080c0', C: '#78a8e0',
+    i: '#101820', j: '#e8fff4', l: '#ff7090',
+  },
 ];
 
-const BOSS_SKIN = { t: '#7a1f2e', T: '#511420', q: '#ff5050', z: '#86a361', Z: '#5d7a43', c: '#5a1828' };
+// Big-guy / boss tint — bruised red blazer, angry red eyes
+const BOSS_SKIN = {
+  z: '#98d050', Z: '#68a030', a: '#c8ff80', q: '#ff4040',
+  t: '#5a1828', T: '#3a0e18', c: '#c03048', C: '#e05068',
+  i: '#1a080c', j: '#ffe0a0', l: '#ff4060',
+};
 
 // ============================================================
 // PROPS & FX
@@ -589,12 +620,13 @@ export function bakeAll() {
     jump: [heroFrame(HEAD_A, 0, LEGS_JUMP)],
   };
   S.zombies = {
-    walker:  ZOMBIE_SKINS.map((remap) => [zFrame(ZBODY, ZLEGS_A, 18, 22, 15, remap), zFrame(ZBODY, ZLEGS_B, 18, 22, 15, remap)]),
-    runner:  ZOMBIE_SKINS.map((remap) => [zFrame(RBODY, RLEGS_A, 18, 18, 13, remap), zFrame(RBODY, RLEGS_B, 18, 18, 13, remap)]),
-    brute:   ZOMBIE_SKINS.map((remap) => [zFrame(BBODY, BLEGS_A, 26, 24, 16, remap), zFrame(BBODY, BLEGS_B, 26, 24, 16, remap)]),
-    spitter: ZOMBIE_SKINS.map((remap) => [zFrame(SBODY_A, SLEGS, 18, 18, 13, remap), zFrame(SBODY_B, SLEGS, 18, 18, 13, remap)]),
+    walker:  ZOMBIE_SKINS.map((remap) => [zFrame(ZBODY, ZLEGS_A, 28, 24, 18, remap), zFrame(ZBODY, ZLEGS_B, 28, 24, 18, remap)]),
+    runner:  ZOMBIE_SKINS.map((remap) => [zFrame(RBODY, RLEGS_A, 28, 19, 15, remap), zFrame(RBODY, RLEGS_B, 28, 19, 15, remap)]),
+    brute:   ZOMBIE_SKINS.map((remap) => [zFrame(BBODY, BLEGS_A, 36, 25, 18, remap), zFrame(BBODY, BLEGS_B, 36, 25, 18, remap)]),
+    spitter: ZOMBIE_SKINS.map((remap) => [zFrame(SBODY_A, SLEGS, 28, 19, 14, remap), zFrame(SBODY_B, SLEGS, 28, 19, 14, remap)]),
   };
-  S.boss = [zFrame(BBODY, BLEGS_A, 26, 24, 16, BOSS_SKIN), zFrame(BBODY, BLEGS_B, 26, 24, 16, BOSS_SKIN)];
+  // big-guy / event brute uses the angry boss tint
+  S.boss = [zFrame(BBODY, BLEGS_A, 36, 25, 18, BOSS_SKIN), zFrame(BBODY, BLEGS_B, 36, 25, 18, BOSS_SKIN)];
   S.skull = [bake(SKULL_A), bake(SKULL_B)];
   S.onigiri = bake(ONIGIRI);
   S.coin = bake(COIN);

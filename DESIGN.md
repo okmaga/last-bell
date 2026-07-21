@@ -35,7 +35,7 @@ buy upgrades → pressure rises with the clock → survive the timer (or fall).
 - **Coins**: drop from kills; walk onto a pad to spend automatically.
 - **Upgrades**:
   - **HERO** — damage, fire rate, move speed, coin magnet
-  - **WALL** — gate max HP + repair burst
+  - **WALL** — wooden palisade HP; soaks spit/bones (and most melee bites) before the gate
   - **TOWER** — spawn / upgrade automated turrets (2 slots)
 
 ## Controls (iPad)
@@ -56,7 +56,8 @@ buy upgrades → pressure rises with the clock → survive the timer (or fall).
 | DETENTION | 12 min | Baseline |
 | LOCKDOWN | 15 min | Dense packs, faster / tankier zombies |
 
-Roster unlocks over the run: walkers → runners → spitters → brutes.
+Roster unlocks over the run: walkers → runners → spitters → (rare) brutes.
+Occasional **BIG GUY** events spawn a oversized tank with a toast warning.
 
 ## Enemies
 

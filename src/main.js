@@ -35,7 +35,7 @@ const view = { w: 480, h: CFG.VIEW_H };
 
 function resize() {
   const cssW = window.innerWidth, cssH = window.innerHeight;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
   canvas.width = Math.round(cssW * dpr);
   canvas.height = Math.round(cssH * dpr);
   const scale = cssH / CFG.VIEW_H;
@@ -167,6 +167,7 @@ window.LB = {
         ult: d.st.ult, score: d.st.score, coins: d.st.coins,
         time: Math.round(d.st.time), gate: d.gate.hp,
         state: d.st.state, kills: d.st.kills, deaths: d.st.deaths, paused: d.st.paused,
+        groundCoins: d.coins?.filter((c) => !c.taken).length ?? 0,
       }
       : { scene: 'menu' };
   },
@@ -177,6 +178,9 @@ window.LB = {
     die() { scene.debug?.cheat.die(); },
     coins(n) { scene.debug?.cheat.coins(n); },
     time(n) { scene.debug?.cheat.time(n); },
+    warp(x) { scene.debug?.cheat.warp(x); },
+    build(id) { scene.debug?.cheat.build(id); },
+    big() { scene.debug?.cheat.big(); },
   },
   goto: { title: showTitle, diffs: showDiffSelect, run: startRun },
   view,

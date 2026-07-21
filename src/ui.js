@@ -76,6 +76,19 @@ export function drawHUD(ctx, view, S, hud, t) {
   ctx.fillRect(bx + 1, 23, Math.max(0, Math.round((bw - 2) * gFrac)), 4);
   ctx.strokeStyle = 'rgba(239,231,215,0.4)';
   ctx.strokeRect(bx + 0.5, 22.5, bw - 1, 5);
+  drawText(ctx, 'GATE', bx - 2, 22, { scale: 1, color: 'rgba(239,231,215,0.55)', align: 'right' });
+
+  // wooden wall bar (only when built)
+  if (hud.wallLevel > 0 && hud.wallMax > 0) {
+    ctx.fillStyle = 'rgba(18,11,28,0.75)';
+    ctx.fillRect(bx, 30, bw, 5);
+    const wFrac = hud.wallHp / hud.wallMax;
+    ctx.fillStyle = wFrac < 0.25 ? '#ff5050' : (wFrac < 0.5 ? '#c4a060' : '#8a6238');
+    ctx.fillRect(bx + 1, 31, Math.max(0, Math.round((bw - 2) * wFrac)), 3);
+    ctx.strokeStyle = 'rgba(196,160,96,0.5)';
+    ctx.strokeRect(bx + 0.5, 30.5, bw - 1, 4);
+    drawText(ctx, 'WOOD', bx - 2, 29, { scale: 1, color: 'rgba(196,160,96,0.7)', align: 'right' });
+  }
 
   // score top-right
   drawText(ctx, String(hud.score).padStart(6, '0'), view.w - 24, 7, { scale: 2, color: '#efe7d7', align: 'right' });

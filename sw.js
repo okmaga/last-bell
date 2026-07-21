@@ -1,6 +1,6 @@
 // Cache-first service worker so the game works offline once installed.
 // Bump SW_VERSION whenever you ship an update.
-const SW_VERSION = 'lastbell-v4';
+const SW_VERSION = 'lastbell-v9';
 const CORE = [
   './',
   './index.html',
