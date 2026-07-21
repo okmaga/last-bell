@@ -1,9 +1,7 @@
 // ============================================================
-// ART — every sprite in the game is a little text grid below.
-// Each character is one pixel; the legend is PAL. Edit a grid,
-// refresh, and the game redraws. Outlines are added automatically,
-// then every sprite is smoothed 4x with Scale2x so it renders
-// crisp at the supersampled resolution.
+// ART — every sprite is a text grid. Each character is one pixel;
+// the legend is PAL. Outlines are added automatically, then every
+// sprite is smoothed 4x with Scale2x.
 // ============================================================
 
 import { CFG } from './config.js';
@@ -12,15 +10,17 @@ export const PAL = {
   '.': null,
   o: '#120b1c', // auto-outline ink
   // Hana
-  h: '#332647', H: '#4b3a6b', p: '#ff4f9a', P: '#c22d6e',
+  h: '#2a1a3d', H: '#4a3568', p: '#ff4f9a', P: '#c22d6e',
   s: '#ffd9b8', S: '#e0a583', e: '#1d1326', w: '#ffffff',
-  k: '#221a2e', K: '#39304e', b: '#efe7d7',
+  k: '#1a1424', K: '#2e263c', b: '#efe7d7',
   r: '#a32638', R: '#701a2b',
   W: '#f2eee2', V: '#c6bfae', f: '#3a2a22',
   g: '#6b6478', G: '#3a3448',
+  m: '#ff8ec4', // cheek blush
   // zombies
   z: '#93b06b', Z: '#66814a', q: '#8dff70',
   t: '#5d5378', T: '#433a58',
+  c: '#4a3a2a', // torn cloth / dirt
   // props / fx
   y: '#ffd75e', Y: '#fff3c0',
   d: '#7a5a3f', D: '#57402c',
@@ -38,7 +38,6 @@ export function makeCanvas(w, h) {
   return c;
 }
 
-// Merge part grids (arrays of strings) into one char grid.
 function compose(w, h, parts) {
   const grid = Array.from({ length: h }, () => Array(w).fill('.'));
   for (const [rows, dx, dy] of parts) {
@@ -54,8 +53,6 @@ function compose(w, h, parts) {
   return grid.map((r) => r.join(''));
 }
 
-// Classic Scale2x: doubles pixel-art resolution while smoothing staircase
-// diagonals, without blurring. Applied twice = 4x.
 function scale2x(src) {
   const w = src.width, h = src.height;
   const out = makeCanvas(w * 2, h * 2);
@@ -83,9 +80,6 @@ function scale2x(src) {
   return out;
 }
 
-// Grid -> canvas texture. Adds a 1px ink outline around the silhouette,
-// upscales 4x via Scale2x, plus a pure-white twin used for hit flashes.
-// spr.w/spr.h are DISPLAY dimensions (logical px, already CHAR_SCALE big).
 function bake(rows, { remap = {}, outline = true } = {}) {
   const h = rows.length;
   const w = Math.max(...rows.map((r) => r.length));
@@ -122,8 +116,6 @@ function bake(rows, { remap = {}, outline = true } = {}) {
 
 const snapR = (v) => Math.round(v * CFG.RES) / CFG.RES;
 
-// Draw with a feet-bottom-center anchor (characters, props on the ground).
-// `scale` multiplies the display size (bosses pass 2).
 export function drawAnchored(ctx, spr, x, y, { flip = false, white = false, alpha = 1, scale = 1 } = {}) {
   const img = white ? spr.white : spr.img;
   const dw = spr.w * scale, dh = spr.h * scale;
@@ -146,227 +138,173 @@ export function blit(ctx, spr, x, y, alpha = 1) {
 }
 
 // ============================================================
-// HANA — built from parts so every animation frame stays in sync.
-// Facing RIGHT; the game flips her when she runs left.
+// HANA — twin-tails, skeleton hoodie, skirt, blaster. Facing RIGHT.
+// Canvas 24×32 so the silhouette has room for hair + gun.
 // ============================================================
 
-// Head + twin-tails (tails trail behind her, pink tips). Two variants for bounce.
 const HEAD_A = [
-  '......hhhhhhhh........',
-  '.....hhhhhhhhhh.......',
-  '....hhHHHhhhhhhh......',
-  '....hHHhhhhhhhhh......',
-  '...hhhhhhhhhhhhhh.....',
-  '..hhhhhhhhsssssss.....',
-  '..hh.hhhhhsssswess....',
-  '.hhh.hhhhhssssees.....',
-  '.hpp.hhhhhssssees.....',
-  '.hpp..hhhsssssss......',
-  '..pp..hhhsssssss......',
-  '.hh....hhsssss........',
-  '.hh.......sss.........',
-  '.hpp......sss.........',
-  '.hpp..................',
-  '..pp..................',
+  '.......hhhhhhhh........',
+  '......hhhhhhhhhh.......',
+  '.....hhHHHHhhhhhh......',
+  '.....hHHhhhhhhhhh......',
+  '....hhhhhhhhhhhhhh.....',
+  '...hhhhhhsssssssss.....',
+  '...hh.hhhsswesssss.....',
+  '..hhh.hhhssseessss.....',
+  '..hpp.hhhsssmmssss.....',
+  '..hpp..hhsssssssss.....',
+  '...pp..hhssSsssSss.....',
+  '..hh....hhsssssss......',
+  '..hh......sssss........',
+  '..hpp.....sss..........',
+  '..hpp..................',
+  '...pp..................',
 ];
 const HEAD_B = [
-  '......hhhhhhhh........',
-  '.....hhhhhhhhhh.......',
-  '....hhHHHhhhhhhh......',
-  '....hHHhhhhhhhhh......',
-  '...hhhhhhhhhhhhhh.....',
-  '..hhhhhhhhsssssss.....',
-  '.hhh.hhhhhsssswess....',
-  '.hhh.hhhhhssssees.....',
-  '..hpphhhhhssssees.....',
-  '..hpp.hhhsssssss......',
-  '...pp.hhhsssssss......',
-  '..hh...hhsssss........',
-  '..hh......sss.........',
-  '..hpp.....sss.........',
-  '...pp.................',
-  '...pp.................',
+  '.......hhhhhhhh........',
+  '......hhhhhhhhhh.......',
+  '.....hhHHHHhhhhhh......',
+  '.....hHHhhhhhhhhh......',
+  '....hhhhhhhhhhhhhh.....',
+  '...hhhhhhsssssssss.....',
+  '..hhh.hhhsswesssss.....',
+  '..hhh.hhhssseessss.....',
+  '...hpphhhsssmmssss.....',
+  '...hpp.hhsssssssss.....',
+  '....pp.hhssSsssSss.....',
+  '...hh...hhsssssss......',
+  '...hh.....sssss........',
+  '...hpp....sss..........',
+  '....pp.................',
+  '....pp.................',
 ];
 
-// Hoodie torso, skeleton ribcage print, arm out holding the blaster.
 const TORSO = [
-  '....KKkkkkkkkkk.......',
-  '...KKkkkkkkkkkkkk.....',
-  '...Kkbbbbbbbbkkkkss...',
-  '....kkkkbbkkkkkkssgggg',
-  '....kkbbbbbbbbkssgGpGG',
-  '....kkkkkbbkkkkk..gg..',
-  '....kkbbbbbbkkkk..gg..',
-  '.....kkkkkkkkkk.......',
-  '....rrRrrRrrRrr.......',
-  '...rrRrrRrrRrrRr......',
+  '.....KKkkkkkkkkk.......',
+  '....KKkkkkkkkkkkkk.....',
+  '....Kkbbbbbbbbkkkkss...',
+  '.....kkkkbbkkkkkkssgggg',
+  '.....kkbbbbbbbbkssgGpGG',
+  '.....kkkkkbbkkkkk..gg..',
+  '.....kkbbbbbbkkkk..gg..',
+  '......kkkkkkkkkk.......',
+  '.....rrRrrRrrRrr.......',
+  '....rrRrrRrrRrrRr......',
+  '...rRrrRrrRrrRrrr......',
 ];
 
-// Leg poses (white knee socks + loafers). A real 4-frame sprint:
-// contact (front foot planted, back leg folded up behind) -> flight
-// (knee driving forward, both feet off the ground) -> contact with the
-// other leg -> flight. Near leg is W, far leg is shaded V.
-const LEGS_RUN_A = [ // contact: near leg planted ahead, far leg folded behind
-  '........VV.WW.........',
-  '....ffVVVV.WW.........',
-  '.......VV...WW........',
-  '.............WW.......',
-  '.............WW.......',
-  '.............WW.......',
-  '............fff.......',
+const LEGS_RUN_A = [
+  '.........VV.WW.........',
+  '.....ffVVVV.WW.........',
+  '........VV...WW........',
+  '..............WW.......',
+  '..............WW.......',
+  '..............WW.......',
+  '.............fff.......',
 ];
-const LEGS_RUN_B = [ // flight: far knee drives forward, near leg trails
-  '.......WW..VV.........',
-  '......WW...VVV........',
-  '.....WW.....VV........',
-  '.....WW.....ff........',
-  '....WW................',
-  '....ff................',
-  '                      ',
+const LEGS_RUN_B = [
+  '........WW..VV.........',
+  '.......WW...VVV........',
+  '......WW.....VV........',
+  '......WW.....ff........',
+  '.....WW................',
+  '.....ff................',
+  '                       ',
 ];
-const LEGS_RUN_C = [ // contact: far leg planted ahead, near leg folded behind
-  '........WW.VV.........',
-  '....ffWWWW.VV.........',
-  '.......WW...VV........',
-  '.............VV.......',
-  '.............VV.......',
-  '.............VV.......',
-  '............fff.......',
+const LEGS_RUN_C = [
+  '.........WW.VV.........',
+  '.....ffWWWW.VV.........',
+  '........WW...VV........',
+  '..............VV.......',
+  '..............VV.......',
+  '..............VV.......',
+  '.............fff.......',
 ];
-const LEGS_RUN_D = [ // flight: near knee drives forward, far leg trails
-  '.......VV..WW.........',
-  '......VV...WWW........',
-  '.....VV.....WW........',
-  '.....VV.....ff........',
-  '....VV................',
-  '....ff................',
-  '                      ',
+const LEGS_RUN_D = [
+  '........VV..WW.........',
+  '.......VV...WWW........',
+  '......VV.....WW........',
+  '......VV.....ff........',
+  '.....VV................',
+  '.....ff................',
+  '                       ',
 ];
 const LEGS_IDLE = [
-  '.......WW..WW.........',
-  '.......WW..WW.........',
-  '.......VW..WV.........',
-  '.......WW..WW.........',
-  '.......WW..WW.........',
-  '......fff..fff........',
-  '                      ',
+  '........WW..WW.........',
+  '........WW..WW.........',
+  '........VW..WV.........',
+  '........WW..WW.........',
+  '........WW..WW.........',
+  '.......fff..fff........',
+  '                       ',
 ];
-const LEGS_JUMP = [ // knees tucked mid-air
-  '......WW....WW........',
-  '.....VWW...WWV........',
-  '....WWW...WWW.........',
-  '...fff...fff..........',
-  '                      ',
-  '                      ',
-  '                      ',
+const LEGS_JUMP = [
+  '.......WW....WW........',
+  '......VWW...WWV........',
+  '.....WWW...WWW.........',
+  '....fff...fff..........',
+  '                       ',
+  '                       ',
+  '                       ',
 ];
 
-// torsoDy/legsDy give the run its bounce: body sits low on contact
-// frames, lifts (with feet off the ground) on flight frames.
-const heroFrame = (head, headDy, legs, torsoDy = 11, legsDy = 21) =>
-  bake(compose(22, 28, [[head, 0, headDy], [TORSO, 0, torsoDy], [legs, 0, legsDy]]));
-
-// The victory taunt: bent forward, head low on the left, skirt shaking
-// high on the right, twin-tails dangling. Two frames = the wiggle.
-const DANCE_A = [ // butt up
-  '......................',
-  '.............rrrrr....',
-  '............rrrrrrr...',
-  '...........rRrrRrrr...',
-  '..........kkrrrrrr....',
-  '.........kkkkrrrr.....',
-  '....hhh.kkkkkk..WW....',
-  '...hhhhhkkbbkk..WW....',
-  '..hhHHhhkkbbkk..WW....',
-  '..hhhhhhhkkkk...WW....',
-  '..hsewsshkkkk...WW....',
-  '..hssssshkkk....WW....',
-  '..hhssss.ss.....WW....',
-  '..hpp....ss.....VW....',
-  '..hpp....ss.....WW....',
-  '...pp....sss....WW....',
-  '................WW....',
-  '...............WW.....',
-  '...............WW.....',
-  '..............WW......',
-  '.............fff......',
-];
-const DANCE_B = [ // butt down-left, tails swung — shake it
-  '......................',
-  '......................',
-  '............rrrrr.....',
-  '...........rrrrrrr....',
-  '..........rRrrRrrr....',
-  '.........kkrrrrrr.....',
-  '........kkkkrrrr......',
-  '....hhh.kkkkkk.WW.....',
-  '...hhhhhkkbbkk.WW.....',
-  '..hhHHhhkkbbkk.WW.....',
-  '..hhhhhhhkkkk..WW.....',
-  '..hsewsshkkkk..WW.....',
-  '..hssssshkkk...WW.....',
-  '..hhssss.ss....WW.....',
-  '...hpp...ss....VW.....',
-  '...hpp...ss....WW.....',
-  '....pp...sss..WW......',
-  '..............WW......',
-  '..............WW......',
-  '.............WW.......',
-  '............fff.......',
-];
+const heroFrame = (head, headDy, legs, torsoDy = 12, legsDy = 23) =>
+  bake(compose(24, 32, [[head, 0, headDy], [TORSO, 0, torsoDy], [legs, 0, legsDy]]));
 
 // ============================================================
-// ZOMBIES — hunched, glowing eyes, arms out front. Facing right.
+// ZOMBIES — clear head, jaw, torn shirt, reaching arms. Face RIGHT.
 // ============================================================
 
-const ZBODY = [ // walker head + torso + reaching arms (18 wide)
-  '......zzzzzz......',
-  '.....zzzzzzzz.....',
-  '.....zZzzzzzz.....',
-  '.....zzzqzzzz.....',
-  '.....zzzzzzqz.....',
-  '......zzzzzz......',
-  '.......zZZz.......',
-  '.....tttttt.......',
-  '....tttttttzzzzzz.',
-  '....ttTtttzzzzzz..',
-  '....tttttt..zz.zz.',
-  '....tTttttzzzz....',
-  '....tttttt..zzz.z.',
-  '.....ttttt........',
-  '.....tttt.........',
+const ZBODY = [
+  '......zzzzzzz.....',
+  '.....zzzzzzzzz....',
+  '.....zZzzqzzzz....',
+  '.....zzzqqzzzz....',
+  '.....zzwwwwzzz....',
+  '......zwwwwz......',
+  '.......zzzz.......',
+  '.....cccccccc.....',
+  '....cccttttccc....',
+  '...cccTttttzzzzzz.',
+  '...ccttttttzzzzz..',
+  '...ccttttt..zz.zz.',
+  '...ccTttttzzzz....',
+  '....cctttt..zzz.z.',
+  '.....ccttt........',
+  '......ccc.........',
 ];
 const ZLEGS_A = [
-  '.....TT....TT.....',
-  '.....zz....zz.....',
-  '....zz.....zz.....',
-  '....zz......zz....',
-  '...zz.......zz....',
-  '...ff........ff...',
+  '......TT....TT....',
+  '......zz....zz....',
+  '.....zz.....zz....',
+  '.....zz......zz...',
+  '....zz.......zz...',
+  '....ff........ff..',
 ];
 const ZLEGS_B = [
-  '......TT..TT......',
-  '......zz..zz......',
-  '......zz..zz......',
-  '.....zz....zz.....',
-  '.....zz....zz.....',
-  '....ff.....ff.....',
+  '.......TT..TT.....',
+  '.......zz..zz.....',
+  '.......zz..zz.....',
+  '......zz....zz....',
+  '......zz....zz....',
+  '.....ff.....ff....',
 ];
 
-const RBODY = [ // runner: leaning hard, jaw open (18 wide)
+const RBODY = [
   '..................',
-  '........zzzzzz....',
-  '.......zzzzzzzz...',
-  '.......zZzqzzzz...',
-  '.......zzzzzzqz...',
-  '........zzwwzz....',
-  '.....t..zzzzz.....',
-  '....ttttttt.......',
-  '...ttttttttzzzzz..',
-  '...tttTttzzzzz....',
-  '...tttttt.zz.zzz..',
-  '...ttttttzzz......',
-  '....ttttt.........',
+  '........zzzzzzz...',
+  '.......zzzzzzzzz..',
+  '.......zZzqzzzzz..',
+  '.......zzzqqzzzz..',
+  '........zwwwwz....',
+  '.....c..zzzzz.....',
+  '....cccccccc......',
+  '...ccccttttzzzzz..',
+  '...ccttTtttzzzz...',
+  '...ccttttt.zz.zzz.',
+  '...cctttttzzz.....',
+  '....cctttt........',
+  '.....cccc.........',
 ];
 const RLEGS_A = [
   '...TT........TT...',
@@ -381,35 +319,37 @@ const RLEGS_B = [
   '...ff........ff...',
 ];
 
-const SBODY_A = [ // spitter: pot-bellied, head tipped back (18 wide)
-  '....zzzzz.........',
-  '...zzzzzzz........',
-  '...zZzqzzz........',
-  '...zzzzqzz........',
-  '....zwwzzz........',
-  '.....zzzz.........',
-  '...ttttttt........',
-  '..ttttttttt.......',
-  '..ttTttttttzz.....',
-  '..tttttttttt......',
-  '..tttTtttttt......',
-  '...tttttttt.......',
-  '....tttttt........',
+const SBODY_A = [
+  '....zzzzzz........',
+  '...zzzzzzzz.......',
+  '...zZzqzzzz.......',
+  '...zzzzqzzz.......',
+  '....zwwwwzz.......',
+  '.....zzzzz........',
+  '...cccccccc.......',
+  '..cccctttttc......',
+  '..ccTtttttttzz....',
+  '..ccttttttttt.....',
+  '..ccttTtttttt.....',
+  '...ccttttttt......',
+  '....ccttttt.......',
+  '.....cccc.........',
 ];
-const SBODY_B = [ // windup: jaw WIDE, cheeks puffed — goo incoming
-  '...zzzzzz.........',
-  '..zzzzzzzz........',
-  '..zZzqzzzz........',
-  '..zzzzzqzzz.......',
-  '..zzwwwwzzz.......',
-  '..zwwwwwzz........',
-  '...zzzzzz.........',
-  '..ttttttttt.......',
-  '.tttttttttttz.....',
-  '.ttTttttttttt.....',
-  '.tttttTtttttt.....',
-  '..ttttttttttt.....',
-  '...tttttttt.......',
+const SBODY_B = [
+  '...zzzzzzz........',
+  '..zzzzzzzzz.......',
+  '..zZzqzzzzz.......',
+  '..zzzzzqzzzz......',
+  '..zzwwwwwzzz......',
+  '..zwwwwwwzz.......',
+  '...zzzzzzz........',
+  '..ccccccccc.......',
+  '.cccctttttttz.....',
+  '.ccTttttttttt.....',
+  '.ccttttTttttt.....',
+  '..ccttttttttt.....',
+  '...ccttttttt......',
+  '....cccccc........',
 ];
 const SLEGS = [
   '.....TT....TT.....',
@@ -419,95 +359,24 @@ const SLEGS = [
   '...ff........ff...',
 ];
 
-const PNC_A = [ // pouncer: coiled sprinter's crouch, claws down (18 wide)
-  '..........zzzzzz..',
-  '.........zzzzzzzz.',
-  '.........zZzqzzzz.',
-  '.........zzzzqzz..',
-  '....tt....zwwzz...',
-  '...tttt..zzzzz....',
-  '..tttttttttzz.....',
-  '..ttTtttttt.zz....',
-  '..ttttttttt..zz...',
-  '..zz..ttt....zz...',
-  '.zz....zz....zz...',
-  '.zz....zz...zz....',
-  '.ff....ff...ff....',
-];
-const PNC_B = [ // mid-leap: stretched flat, claws out, legs trailing
-  '...........zzzzzz.',
-  '..........zzzzzzzz',
-  '..........zZzqzzzz',
-  '....tt....zzzzqzz.',
-  '..tttttttttzwwzz..',
-  '.ttttTttttttzzz...',
-  '.zz..tttt...zz.zz.',
-  'zz....zz.....zz...',
-];
-
-const HBODY_A = [ // hurler: tall and thin, bone held at its side (18 wide)
-  '.....zzzzzz.......',
-  '....zzzzzzzz......',
-  '....zZzqzzzz......',
-  '....zzzzqzzz......',
-  '.....zzzzzz.......',
-  '......zZZz........',
-  '....tttttt.zz.....',
-  '...ttttttt..zz....',
-  '...ttTtttt...zz...',
-  '...ttttttt...zzbb.',
-  '...tTttttt....bb..',
-  '...ttttttt....bb..',
-  '....tttttt........',
-  '....tttttt........',
-  '....tttttt........',
-  '.....tttt.........',
-  '.....tttt.........',
-];
-const HBODY_B = [ // windup: bone raised overhead — incoming!
-  '.........bb..bb...',
-  '.........bbbbbb...',
-  '.........bb..bb...',
-  '...........zz.....',
-  '.....zzzzzzzz.....',
-  '....zzzzzzzzz.....',
-  '....zZzqzzzzz.....',
-  '....zzwwzzzz......',
-  '.....zzzzzz.......',
-  '....tttttt........',
-  '...tttttttt.......',
-  '...ttTttttt.......',
-  '...tttttttt.......',
-  '...tTtttttt.......',
-  '....tttttt........',
-  '....tttttt........',
-  '.....tttt.........',
-];
-const HLEGS = [
-  '.....TT...TT......',
-  '.....zz...zz......',
-  '....zz.....zz.....',
-  '....zz.....zz.....',
-  '....ff.....ff.....',
-];
-
-const BBODY = [ // brute: a wall of zombie (26 wide)
-  '.........zzzzzzz..........',
-  '........zzzzzzzzz.........',
-  '........zZzzqzzzz.........',
-  '........zzzzzzzqz.........',
-  '.....zzzzzzzzzzzz.........',
-  '...zzzzzzzzzzzzzzzzz......',
-  '..zzzzzztttttttzzzzzz.....',
-  '..zzzz.ttttttttt.zzzzz....',
-  '.zzzz..ttTttttt...zzzzz...',
-  '.zzzz..tttttttt...zzzzz...',
-  '.zzz...tttttttt....zzzz...',
-  '.zzz...tTtttttt....zzz....',
-  '.zz....ttttttttt...zzz....',
-  '.zz....ttttttttt....zz....',
-  '.......tttttttt...........',
-  '........tttttt............',
+const BBODY = [
+  '.........zzzzzzzz.........',
+  '........zzzzzzzzzz........',
+  '........zZzzqzzzzz........',
+  '........zzzzzzzqzz........',
+  '.....zzzzzzzzzzzzzz.......',
+  '...zzzzzzzzzzzzzzzzzzz....',
+  '..zzzzzzcccccccczzzzzz....',
+  '..zzzz.ccccttttcc.zzzzz...',
+  '.zzzz..ccTtttttt...zzzzz..',
+  '.zzzz..ccttttttt...zzzzz..',
+  '.zzz...ccttttttt....zzzz..',
+  '.zzz...ccTtttttt....zzz...',
+  '.zz....cctttttttt...zzz...',
+  '.zz....cctttttttt....zz...',
+  '.......ccttttttt..........',
+  '........ccttttt...........',
+  '.........cccc.............',
 ];
 const BLEGS_A = [
   '.......TTT...TTT..........',
@@ -531,21 +400,19 @@ const BLEGS_B = [
 const zFrame = (body, legs, w, h, legDy, remap) =>
   bake(compose(w, h, [[body, 0, 0], [legs, 0, legDy]]), { remap });
 
-// Palette swaps so hordes don't look like clones.
 export const ZOMBIE_SKINS = [
   {},
-  { z: '#b3a55e', Z: '#8a7d42', t: '#6b4a4a', T: '#4d3333' },
-  { z: '#7ba8a2', Z: '#567d78', t: '#4f5d82', T: '#38425e' },
+  { z: '#b3a55e', Z: '#8a7d42', t: '#6b4a4a', T: '#4d3333', c: '#5a4030' },
+  { z: '#7ba8a2', Z: '#567d78', t: '#4f5d82', T: '#38425e', c: '#3a4050' },
 ];
 
-// THE PRINCIPAL: brute frames in a blood-red suit, angry eyes.
-const BOSS_SKIN = { t: '#7a1f2e', T: '#511420', q: '#ff5050', z: '#86a361', Z: '#5d7a43' };
+const BOSS_SKIN = { t: '#7a1f2e', T: '#511420', q: '#ff5050', z: '#86a361', Z: '#5d7a43', c: '#5a1828' };
 
 // ============================================================
 // PROPS & FX
 // ============================================================
 
-const SKULL_A = [ // ult projectile — it chomps as it flies
+const SKULL_A = [
   '.bbbbbbb.',
   'bbbbbbbbb',
   'bppbbbppb',
@@ -561,36 +428,6 @@ const SKULL_B = [
   'b.b.b.b.b',
   '.bbbbbbb.',
 ];
-const DECOY = [ // training-dummy zombie: painted face on a wooden post
-  '....zzzzzzz.....',
-  '...zzzzzzzzz....',
-  '...zezzzzzez....',
-  '...zzezzzezz....',
-  '...zzzwwwwzz....',
-  '....zzzzzzz.....',
-  '.ddDDddddDDdd...',
-  '......DDd.......',
-  '......DDd.......',
-  '....ddDDddd.....',
-  '......DDd.......',
-  '......DDd.......',
-  '......DDd.......',
-  '.....dDDdd......',
-];
-const BONE_A = [ // hurler projectile — spins as it flies
-  'bb...bb',
-  '.bbbbb.',
-  'bb...bb',
-];
-const BONE_B = [
-  'b.b',
-  'bbb',
-  '.b.',
-  '.b.',
-  '.b.',
-  'bbb',
-  'b.b',
-];
 const ONIGIRI = [
   '...WW...',
   '..WWWW..',
@@ -599,6 +436,15 @@ const ONIGIRI = [
   'WWWWWWWW',
   'WnnnnnnW',
   '.nnnnnn.',
+];
+const COIN = [
+  '..yyy..',
+  '.yYYYy.',
+  'yYwwYYy',
+  'yYYwYYy',
+  'yYYYyYy',
+  '.yYYYy.',
+  '..yyy..',
 ];
 const CRATE = [
   'DDDDDDDDDDDD',
@@ -628,6 +474,18 @@ const GRAVE = [
   'uuuuuuuuuuuu',
   'uuuuuuuuuuuu',
 ];
+const TOWER = [
+  '...KKKK...',
+  '..KKggKK..',
+  '.KKgGPgKK.',
+  '.KKggggKK.',
+  '..KKggKK..',
+  '...KKKK...',
+  '..KK..KK..',
+  '.KK....KK.',
+  'KK......KK',
+  'KK......KK',
+];
 const FLASH_A = [
   '...Y...',
   '.y.Y.y.',
@@ -646,7 +504,7 @@ const FLASH_B = [
   '..y.y..',
   '.......',
 ];
-const PORTRAIT = [ // HUD face chip (facing the camera)
+const PORTRAIT = [
   '.hhhhhhhhhh.',
   'hhhhhhhhhhhh',
   'hhHHhhhhHHhh',
@@ -654,7 +512,7 @@ const PORTRAIT = [ // HUD face chip (facing the camera)
   'hhsssssssshh',
   'hsswesswessh',
   'hsseessee.sh',
-  'pssssssssssp',
+  'pssmmssmmssp',
   'pssSssssSssp',
   '.ssssssssss.',
   '.kkkkkkkkkk.',
@@ -670,7 +528,7 @@ const HEART = [
 ];
 
 // ============================================================
-// FONT — 3x5 pixels, uppercase. Used for every word in the game.
+// FONT — 3x5 pixels, uppercase.
 // ============================================================
 
 const GLYPHS = {
@@ -725,34 +583,30 @@ export const textWidth = (text, scale = 1) => String(text).length * 4 * scale - 
 export function bakeAll() {
   const S = {};
   S.hero = {
-    run: [heroFrame(HEAD_B, 1, LEGS_RUN_A, 12, 21), heroFrame(HEAD_A, 0, LEGS_RUN_B, 11, 20),
-          heroFrame(HEAD_B, 1, LEGS_RUN_C, 12, 21), heroFrame(HEAD_A, 0, LEGS_RUN_D, 11, 20)],
+    run: [heroFrame(HEAD_B, 1, LEGS_RUN_A, 13, 24), heroFrame(HEAD_A, 0, LEGS_RUN_B, 12, 23),
+          heroFrame(HEAD_B, 1, LEGS_RUN_C, 13, 24), heroFrame(HEAD_A, 0, LEGS_RUN_D, 12, 23)],
     idle: [heroFrame(HEAD_A, 0, LEGS_IDLE), heroFrame(HEAD_B, 1, LEGS_IDLE)],
     jump: [heroFrame(HEAD_A, 0, LEGS_JUMP)],
-    dance: [bake(DANCE_A), bake(DANCE_B)],
   };
   S.zombies = {
-    walker:  ZOMBIE_SKINS.map((remap) => [zFrame(ZBODY, ZLEGS_A, 18, 21, 14, remap), zFrame(ZBODY, ZLEGS_B, 18, 21, 14, remap)]),
-    runner:  ZOMBIE_SKINS.map((remap) => [zFrame(RBODY, RLEGS_A, 18, 17, 12, remap), zFrame(RBODY, RLEGS_B, 18, 17, 12, remap)]),
-    brute:   ZOMBIE_SKINS.map((remap) => [zFrame(BBODY, BLEGS_A, 26, 23, 15, remap), zFrame(BBODY, BLEGS_B, 26, 23, 15, remap)]),
-    spitter: ZOMBIE_SKINS.map((remap) => [zFrame(SBODY_A, SLEGS, 18, 17, 12, remap), zFrame(SBODY_B, SLEGS, 18, 17, 12, remap)]),
-    pouncer: ZOMBIE_SKINS.map((remap) => [bake(PNC_A, { remap }), bake(PNC_B, { remap })]),
-    hurler:  ZOMBIE_SKINS.map((remap) => [zFrame(HBODY_A, HLEGS, 18, 22, 17, remap), zFrame(HBODY_B, HLEGS, 18, 22, 17, remap)]),
+    walker:  ZOMBIE_SKINS.map((remap) => [zFrame(ZBODY, ZLEGS_A, 18, 22, 15, remap), zFrame(ZBODY, ZLEGS_B, 18, 22, 15, remap)]),
+    runner:  ZOMBIE_SKINS.map((remap) => [zFrame(RBODY, RLEGS_A, 18, 18, 13, remap), zFrame(RBODY, RLEGS_B, 18, 18, 13, remap)]),
+    brute:   ZOMBIE_SKINS.map((remap) => [zFrame(BBODY, BLEGS_A, 26, 24, 16, remap), zFrame(BBODY, BLEGS_B, 26, 24, 16, remap)]),
+    spitter: ZOMBIE_SKINS.map((remap) => [zFrame(SBODY_A, SLEGS, 18, 18, 13, remap), zFrame(SBODY_B, SLEGS, 18, 18, 13, remap)]),
   };
-  S.boss = [zFrame(BBODY, BLEGS_A, 26, 23, 15, BOSS_SKIN), zFrame(BBODY, BLEGS_B, 26, 23, 15, BOSS_SKIN)];
+  S.boss = [zFrame(BBODY, BLEGS_A, 26, 24, 16, BOSS_SKIN), zFrame(BBODY, BLEGS_B, 26, 24, 16, BOSS_SKIN)];
   S.skull = [bake(SKULL_A), bake(SKULL_B)];
-  S.bone = [bake(BONE_A), bake(BONE_B)];
-  S.decoy = bake(DECOY);
   S.onigiri = bake(ONIGIRI);
+  S.coin = bake(COIN);
   S.crate = bake(CRATE);
   S.grave = bake(GRAVE);
+  S.tower = bake(TOWER);
   S.flash = [bake(FLASH_A, { outline: false }), bake(FLASH_B, { outline: false })];
   S.portrait = bake(PORTRAIT);
   S.heart = bake(HEART);
   return S;
 }
 
-// Debug: draw every baked sprite on one sheet (open console: LB.sheet()).
 export function drawSheet(ctx, S, w, h) {
   ctx.fillStyle = '#2a1e3f';
   ctx.fillRect(0, 0, w, h);
@@ -764,11 +618,10 @@ export function drawSheet(ctx, S, w, h) {
       cx += s.w * scale + 6;
     }
   };
-  row(S.hero.run, 6, 1.5);
-  row(S.hero.idle.concat(S.hero.jump, S.hero.dance, [S.decoy]), 66, 1.5);
-  row(S.zombies.walker.map((v) => v[0]).concat(S.zombies.runner.map((v) => v[0])), 126);
-  row(S.zombies.spitter.map((v) => v[0]).concat([S.zombies.spitter[0][1]], S.zombies.pouncer.map((v) => v[0]), [S.zombies.pouncer[0][1]]), 168);
-  row(S.zombies.hurler.map((v) => v[0]).concat([S.zombies.hurler[0][1]], S.boss, S.bone), 210);
-  row(S.zombies.brute[0].concat([S.zombies.brute[1][0], S.skull[0], S.skull[1], S.onigiri, S.crate, S.grave, S.flash[0], S.portrait, S.heart]), 246);
+  row(S.hero.run, 6, 1.4);
+  row(S.hero.idle.concat(S.hero.jump), 70, 1.4);
+  row(S.zombies.walker.map((v) => v[0]).concat(S.zombies.runner.map((v) => v[0])), 130);
+  row(S.zombies.spitter.map((v) => v[0]).concat([S.zombies.spitter[0][1]], S.boss), 175);
+  row(S.zombies.brute[0].concat([S.tower, S.coin, S.onigiri, S.skull[0], S.flash[0], S.portrait, S.heart]), 220);
   drawText(ctx, 'SPRITE SHEET', 6, 256, { scale: 1 });
 }

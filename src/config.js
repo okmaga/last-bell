@@ -4,72 +4,104 @@
 // ============================================================
 
 export const CFG = {
-  // --- Branding (rename the game here) ---
+  // --- Branding ---
   TITLE: 'LAST BELL',
-  TAGLINE: 'AFTER-SCHOOL ZOMBIE RUN',
+  TAGLINE: 'HOLD THE SCHOOL GATE',
   HERO_NAME: 'HANA',
-  DEDICATION: 'FOR LIA',     // shows on the title screen under the tagline
+  DEDICATION: 'FOR LIA',
 
   // --- Screen ---
-  VIEW_H: 270,               // logical world height (gameplay units)
-  RES: 3,                    // render supersampling: buffer = logical x RES (crisper)
-  CHAR_SCALE: 4 / 3,         // characters/props drawn this much larger than their grids
+  VIEW_H: 270,
+  RES: 3,
+  CHAR_SCALE: 4 / 3,
   GROUND_Y: 232,
+
+  // --- Arena (world coords; camera is fixed) ---
+  GATE_X: 54,
+  GATE_W: 48,
+  PLAY_MIN_X: 70,
+  PLAY_MAX_FRAC: 0.52,   // player can't walk past this fraction of the view
+  SPAWN_PAD: 36,         // zombies spawn this many px past the right edge
 
   // --- Player ---
   PLAYER_HP: 6,
-  PLAYER_SPEED: 115,         // px/s
-  PLAYER_ACCEL: 1100,
-  PLAYER_FRICTION: 800,
-  JUMP_VELOCITY: 340,
+  PLAYER_SPEED: 130,
+  PLAYER_ACCEL: 1200,
+  PLAYER_FRICTION: 900,
+  JUMP_VELOCITY: 320,
   GRAVITY: 1000,
   MAX_FALL: 430,
-  COYOTE_TIME: 0.09,         // seconds of forgiveness after leaving a ledge
+  COYOTE_TIME: 0.09,
   JUMP_BUFFER: 0.12,
-  HURT_IFRAMES: 1.0,         // seconds of invulnerability after a hit
-  HURT_KNOCKBACK: 130,
+  HURT_IFRAMES: 1.0,
+  HURT_KNOCKBACK: 110,
+  RESPAWN_IFRAMES: 2.2,
+  MAX_RESPAWNS: 2,        // die twice and come back; third death ends the run
+  DEATH_GATE_PENALTY: 18, // gate HP lost on each player death
+  DEATH_HP_PENALTY: 1,    // max hearts lost permanently per death (min 3)
 
-  // --- Blaster ---
-  FIRE_RATE: 5.5,            // shots per second while held
-  BULLET_SPEED: 380,
+  // --- Blaster (auto-aims nearest zombie) ---
+  FIRE_RATE: 5.5,
+  BULLET_SPEED: 400,
   BULLET_DMG: 1,
-
-  // --- Power-up (grab a snack at full health) ---
-  POWER_TIME: 7,             // seconds of big bolts
-  POWER_DMG: 2,              // damage per big bolt
+  AIM_RANGE: 280,
+  AIM_RETARGET: 0.18,    // stick to current target this long before switching
 
   // --- Ult: SKULL STORM ---
-  ULT_KILLS: 10,             // kills to fully charge
-  ULT_TRICKLE: 7,            // ...plus 1 free charge tick every N seconds
+  ULT_KILLS: 12,
+  ULT_TRICKLE: 9,
   ULT_SKULLS: 12,
   ULT_DURATION: 1.1,
 
-  // --- Zombies: [hp, speed, touch damage, score] ---
-  WALKER:  { hp: 4,  speed: 24,  dmg: 1, score: 100 },
-  RUNNER:  { hp: 3,  speed: 66,  dmg: 1, score: 150 },
-  BRUTE:   { hp: 16, speed: 14,  dmg: 2, score: 400 },
-  SPITTER: { hp: 5,  speed: 15,  dmg: 1, score: 250, range: 185, cooldown: 2.0 },
-  POUNCER: { hp: 3,  speed: 40,  dmg: 1, score: 200, leapRange: 130, leapCd: 2.4 },
-  HURLER:  { hp: 5,  speed: 13,  dmg: 1, score: 300, range: 250, cooldown: 2.8 },
-  AGGRO_RANGE: 170,          // how close before a zombie notices you (ranged types use their range instead)
-  DROP_RATE: 0.12,           // chance a zombie drops a snack
-  HEAL_AMOUNT: 2,
-  GLOB_GRAVITY: 430,         // arc of spat goo
-  GLOB_FLIGHT: 0.85,         // seconds a spit takes to land (lower = flatter, faster)
-  BONE_SPEED: 175,           // hurler bones fly flat at chest height — jump them
+  // --- Gate ---
+  GATE_HP: 100,
 
-  // --- THE PRINCIPAL (level 5 boss) ---
-  BOSS: { hp: 80, speed: 17, chargeSpeed: 255, dmg: 2, score: 2000 },
+  // --- Zombies: [hp, speed, touch damage, score, coins] ---
+  WALKER:  { hp: 3,  speed: 28,  dmg: 1, score: 100, coins: 2 },
+  RUNNER:  { hp: 2,  speed: 70,  dmg: 1, score: 150, coins: 3 },
+  BRUTE:   { hp: 14, speed: 16,  dmg: 2, score: 400, coins: 6 },
+  SPITTER: { hp: 3,  speed: 18,  dmg: 1, score: 250, coins: 4, range: 200, cooldown: 2.4 },
+  GATE_BITE: 4,          // damage to gate when a zombie reaches it
+  DROP_HEAL_RATE: 0.06,
+  HEAL_AMOUNT: 2,
+  GLOB_GRAVITY: 430,
+  GLOB_FLIGHT: 0.85,
+
+  // --- Coins & upgrades ---
+  COIN_PICK_R: 22,
+  COIN_CARRY_CAP: 99,
+  PAD_R: 28,
+  UPGRADES: {
+    hero: {
+      label: 'HERO',
+      max: 6,
+      costs: [8, 14, 22, 34, 50, 72],
+      // cumulative bonuses applied from level
+    },
+    wall: {
+      label: 'WALL',
+      max: 5,
+      costs: [10, 18, 28, 42, 60],
+    },
+    tower: {
+      label: 'TOWER',
+      max: 5,
+      costs: [16, 26, 40, 58, 80],
+    },
+  },
+  TOWER_BASE: { dmg: 1, rate: 1.6, range: 160 },
+  TOWER_SLOTS: 2,
 
   // --- Feel ---
-  STREAK_WINDOW: 2.5,        // seconds between kills to keep a combo alive
-  SHAKE_MULT: 1.0,           // set 0 to disable screen shake
-  JOY_JUMP: true,            // flick joystick up to jump (jump button always works)
+  STREAK_WINDOW: 2.5,
+  SHAKE_MULT: 1.0,
+  JOY_JUMP: true,
 
-  // --- Colors (the game's mood lives here) ---
+  // --- Colors ---
   INK: '#120b1c',
   BG: '#141021',
-  ACCENT: '#ff4f9a',         // pink — bolts, UI, ult
-  GOO: '#8dff70',            // zombie goo (green, not gore)
+  ACCENT: '#ff4f9a',
+  GOO: '#8dff70',
   BONE: '#efe7d7',
+  COIN: '#ffd75e',
 };

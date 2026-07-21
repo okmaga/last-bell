@@ -1,7 +1,7 @@
 {
   "name": "Last Bell",
   "short_name": "Last Bell",
-  "description": "An after-school zombie run. A schoolgirl, a blaster, and one very bad walk home.",
+  "description": "Hold the school gate. Blast zombies, spend coins, survive the timer.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
